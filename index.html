@@ -2167,7 +2167,7 @@
       state.deletedRecords[collection] = list;
     }
 
-    async async function loadRemoteStateFromDatabase() {
+    async async async function loadRemoteStateFromDatabase() {
       const localState = state;
       const url = new URL(RT_APPS_SCRIPT_URL);
       url.searchParams.set('action', 'LOAD_STATE');
@@ -2265,7 +2265,7 @@
       syncToRemoteSheetsIfConfigured();
     }
 
-    async async function syncToRemoteSheetsIfConfigured() {
+    async async async function syncToRemoteSheetsIfConfigured() {
       if (!rtRemoteReady) return;
       const backend = (state.config && state.config.backend) || {};
       const url = String(backend.sheetsUrl || RT_APPS_SCRIPT_URL).trim();
@@ -2868,7 +2868,7 @@
     /* =====================================================================
        MODAL BACA KARYA PENUH + LOADING DATABASE + ULASAN & BALASAN
        ===================================================================== */
-    async function openWorkReader(postId) {
+    async async function openWorkReader(postId) {
       const post = state.posts.find(p => p.id === postId);
       if (!post) return;
 
@@ -3220,7 +3220,7 @@
       renderCommentsSection(activeReaderPostId);
     }
 
-    function submitComment(postId, parentId) {
+    async function submitComment(postId, parentId) {
       const user = requireLoginForAction('mengirim komentar');
       if (!user) {
         openAuthModal('registerReader');
@@ -3504,7 +3504,7 @@
       }
     }
 
-    async async function handleLoginSubmit(e) {
+    async async async function handleLoginSubmit(e) {
       e.preventDefault();
       const email = document.getElementById('loginEmail').value.trim().toLowerCase();
       const pass = document.getElementById('loginPassword').value;
@@ -3600,7 +3600,7 @@
       setStudioTab('write');
     }
 
-    async function handleRegisterReader(e) {
+    async async function handleRegisterReader(e) {
       e.preventDefault();
       const email = document.getElementById('regReaderEmail').value.trim().toLowerCase();
       if (state.users.some(u => u.email.toLowerCase() === email)) {
@@ -3638,7 +3638,7 @@
       navigateView('home');
     }
 
-    async function handleLogout() {
+    async async function handleLogout() {
       const ok = await customConfirm('Keluar Akun', 'Yakin ingin keluar dari akunmu?');
       if (!ok) return;
       state.currentUserId = null;
@@ -3836,7 +3836,7 @@
       updateWordCounter();
     }
 
-    async function deletePostById(postId) {
+    async async function deletePostById(postId) {
       const ok = await customConfirm('Hapus Karya', 'Karya dan seluruh komentarnya akan dihapus permanen. Lanjutkan?');
       if (!ok) return;
       recordDeleted('posts', postId);
@@ -3873,7 +3873,7 @@
       }
     }
 
-    async function handleProfileImageUpload(event, type) {
+    async async function handleProfileImageUpload(event, type) {
       const file = event.target.files[0];
       const u = getCurrentUser();
       if (!file || !u) return;
@@ -4474,7 +4474,7 @@ export default {
       showToast(state.config.maintenanceMode ? 'Mode Maintenance DIAKTIFKAN.' : 'Mode Maintenance DIMATIKAN.', 'info');
     }
 
-    async function updateOwnAdminCredentials() {
+    async async function updateOwnAdminCredentials() {
       const me = getCurrentUser();
       if (!me || me.role !== 'admin') {
         showToast('Hanya Administrator yang dapat mengubah akun ini.', 'error');
