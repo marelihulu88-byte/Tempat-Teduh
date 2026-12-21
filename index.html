@@ -3109,8 +3109,11 @@
       if (!user) {
         box.innerHTML = `
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <p class="text-xs sm:text-sm text-stone-600 dark:text-stone-300">Masuk dengan email untuk menulis ulasan & komentar dengan foto profilmu.</p>
-            <button onclick="openAuthModal('login')" class="shrink-0 px-4 py-2 rounded-xl bg-amber-500 text-stone-950 font-bold text-xs">Login / Daftar</button>
+            <div>
+              <p class="text-xs sm:text-sm font-semibold text-stone-700 dark:text-stone-200">Semua pengunjung dapat membaca komentar di karya ini.</p>
+              <p class="text-xs text-stone-500 dark:text-stone-400 mt-1">Ingin ikut berkomentar atau membalas? Daftar gratis sebagai Pembaca terlebih dahulu.</p>
+            </div>
+            <button onclick="openAuthModal('registerReader')" class="shrink-0 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-xs">Daftar sebagai Pembaca</button>
           </div>
         `;
       } else {
