@@ -1882,6 +1882,7 @@
             lastSync: null,
           },
         },
+        deletedRecords: { users: [], posts: [], comments: [], reports: [], tracks: [] },
         users: [
           {
             id: 'u_admin',
@@ -2149,7 +2150,7 @@
     let rtSyncBusy = false;
     let rtSyncPending = false;
 
-    function mergeRecordsById(remoteItems, localItems) {
+    function mergeRecordsById(remoteItems, localItems, deletedIds = []) {
       const merged = new Map();
       (Array.isArray(localItems) ? localItems : []).forEach(item => {
         if (item && item.id) merged.set(String(item.id), item);
@@ -2157,7 +2158,20 @@
       (Array.isArray(remoteItems) ? remoteItems : []).forEach(item => {
         if (item && item.id) merged.set(String(item.id), { ...(merged.get(String(item.id)) || {}), ...item });
       });
+      const deleted = new Set((Array.isArray(deletedIds) ? deletedIds : []).map(String));
+      deleted.forEach(id => merged.delete(id));
       return Array.from(merged.values());
+    }
+
+    function recordDeleted(collection, id) {
+      if (!id) return;
+      if (!state.deletedRecords || typeof state.deletedRecords !== 'object') {
+        state.deletedRecords = { users: [], posts: [], comments: [], reports: [], tracks: [] };
+      }
+      const list = Array.isArray(state.deletedRecords[collection])
+        ? state.deletedRecords[collection] : [];
+      if (!list.map(String).includes(String(id))) list.push(String(id));
+      state.deletedRecords[collection] = list;
     }
 
     async function loadRemoteStateFromDatabase() {
@@ -2203,9 +2217,15 @@
           }
         };
 
+        const deletedRecords = {};
         ['users', 'posts', 'comments', 'reports', 'tracks'].forEach(key => {
-          merged[key] = mergeRecordsById(remoteState[key], localState[key]);
+          deletedRecords[key] = Array.from(new Set([
+            ...(((remoteState.deletedRecords || {})[key]) || []),
+            ...(((localState.deletedRecords || {})[key]) || [])
+          ].map(String)));
+          merged[key] = mergeRecordsById(remoteState[key], localState[key], deletedRecords[key]);
         });
+        merged.deletedRecords = deletedRecords;
 
         // Backend sengaja tidak mengirim sandi. Pertahankan sandi hanya pada perangkat
         // asal untuk akun yang sudah tersimpan lokal; jangan pernah mengirimnya ke publik.
@@ -3781,6 +3801,8 @@
     async function deletePostById(postId) {
       const ok = await customConfirm('Hapus Karya', 'Karya dan seluruh komentarnya akan dihapus permanen. Lanjutkan?');
       if (!ok) return;
+      recordDeleted('posts', postId);
+      state.comments.filter(c => c.postId === postId).forEach(c => recordDeleted('comments', c.id));
       state.posts = state.posts.filter(p => p.id !== postId);
       state.comments = state.comments.filter(c => c.postId !== postId);
       saveState();
@@ -4439,6 +4461,9 @@ export default {
       if (!u) return;
       const ok = await customConfirm('Hapus Akun', `Hapus akun "${u.penName}" beserta seluruh karyanya?`);
       if (!ok) return;
+      recordDeleted('users', userId);
+      state.posts.filter(p => p.authorId === userId).forEach(p => recordDeleted('posts', p.id));
+      state.comments.filter(c => c.userId === userId).forEach(c => recordDeleted('comments', c.id));
       state.users = state.users.filter(x => x.id !== userId);
       state.posts = state.posts.filter(p => p.authorId !== userId);
       state.comments = state.comments.filter(c => c.userId !== userId);
@@ -4456,6 +4481,7 @@ export default {
     }
 
     function deleteReport(id) {
+      recordDeleted('reports', id);
       state.reports = state.reports.filter(x => x.id !== id);
       saveState();
       renderAdminTab();
@@ -4514,6 +4540,7 @@ export default {
     }
 
     function deleteTrack(id) {
+      recordDeleted('tracks', id);
       state.tracks = state.tracks.filter(t => t.id !== id);
       if (activeTrackId === id) activeTrackId = null;
       saveState();
