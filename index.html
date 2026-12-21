@@ -2,8 +2,8 @@
 <html lang="id" class="scroll-smooth dark"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Ruang Teduh — Platform Menulis Novel, Puisi, Cerita &amp; Pantun</title>
-  <meta name="description" content="Ruang Teduh adalah ruang kreatif untuk menulis, membaca, dan berbagi novel, puisi, sajak, pantun, cerita, serta curahan hati. Temukan inspirasi dan bagikan karyamu.">
+  <title>Ruang Teduh | Novel, Puisi, Cerita, Pantun &amp; Curhat</title>
+  <meta name="description" content="Ruang Teduh adalah ruang menulis dan membaca novel, puisi, sajak, pantun, cerita, dan curhat. Bagikan karya, temukan inspirasi, dan terhubung dengan penulis.">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
   <link rel="canonical" href="https://tempatteduh.my.id/">
   <meta name="theme-color" content="#26160F">
@@ -11,11 +11,11 @@
   <meta property="og:locale" content="id_ID">
   <meta property="og:site_name" content="Ruang Teduh">
   <meta property="og:title" content="Ruang Teduh — Menulis, Berbagi, Menginspirasi">
-  <meta property="og:description" content="Ruang kreatif untuk menulis, membaca, dan berbagi novel, puisi, sajak, pantun, cerita, serta curahan hati.">
+  <meta property="og:description" content="Ruang menulis dan membaca novel, puisi, sajak, pantun, cerita, dan curhat. Bagikan karya, temukan inspirasi, dan terhubung dengan penulis.">
   <meta property="og:url" content="https://tempatteduh.my.id/">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Ruang Teduh — Menulis, Berbagi, Menginspirasi">
-  <meta name="twitter:description" content="Ruang kreatif untuk menulis, membaca, dan berbagi novel, puisi, sajak, pantun, cerita, serta curahan hati.">
+  <meta name="twitter:description" content="Ruang menulis dan membaca novel, puisi, sajak, pantun, cerita, dan curhat. Bagikan karya, temukan inspirasi, dan terhubung dengan penulis.">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -25,7 +25,7 @@
         "@id": "https://tempatteduh.my.id/#website",
         "url": "https://tempatteduh.my.id/",
         "name": "Ruang Teduh",
-        "description": "Ruang kreatif untuk menulis, membaca, dan berbagi novel, puisi, sajak, pantun, cerita, serta curahan hati.",
+        "description": "Ruang menulis dan membaca novel, puisi, sajak, pantun, cerita, dan curhat. Bagikan karya, temukan inspirasi, dan terhubung dengan penulis.",
         "inLanguage": "id-ID"
       },
       {
@@ -2338,7 +2338,19 @@
        ===================================================================== */
     function applySiteBranding() {
       const cfg = state.config;
-      document.title = `${cfg.siteName} — ${cfg.tagline}`;
+      const seoTitle = `${cfg.siteName} | Novel, Puisi, Cerita, Pantun & Curhat`;
+      const seoDescription = `${cfg.siteName} adalah ruang menulis dan membaca novel, puisi, sajak, pantun, cerita, dan curhat. Bagikan karya, temukan inspirasi, dan terhubung dengan penulis.`;
+      document.title = seoTitle;
+      const descriptionMeta = document.querySelector('meta[name="description"]');
+      const ogTitleMeta = document.querySelector('meta[property="og:title"]');
+      const ogDescriptionMeta = document.querySelector('meta[property="og:description"]');
+      const twitterTitleMeta = document.querySelector('meta[name="twitter:title"]');
+      const twitterDescriptionMeta = document.querySelector('meta[name="twitter:description"]');
+      if (descriptionMeta) descriptionMeta.content = seoDescription;
+      if (ogTitleMeta) ogTitleMeta.content = seoTitle;
+      if (ogDescriptionMeta) ogDescriptionMeta.content = seoDescription;
+      if (twitterTitleMeta) twitterTitleMeta.content = seoTitle;
+      if (twitterDescriptionMeta) twitterDescriptionMeta.content = seoDescription;
       document.getElementById('navSiteName').textContent = cfg.siteName;
       document.getElementById('navTagline').textContent = cfg.tagline;
       document.getElementById('heroTitle').textContent = cfg.siteName;
