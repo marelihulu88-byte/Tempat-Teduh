@@ -1756,6 +1756,8 @@
        ===================================================================== */
     const DB_KEY = 'ruang_teduh_state_v1';
     const THEME_KEY = 'ruang_teduh_theme';
+    // Endpoint pusat Ruang Teduh (Google Apps Script Web App)
+    const RT_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyp-YF7R1lprkWISJ7A9u7YDkuzBFYUU-znmWmWeer8-owQ17DhAKRHPc-5rEkm2mC5/exec';
 
     const CATEGORIES = [
       { id: 'Semua', label: 'Semua Karya', badgeClass: 'bg-stone-700', pillActive: 'bg-stone-800 text-white dark:bg-amber-500 dark:text-stone-950' },
@@ -1874,7 +1876,7 @@
           maintenanceMessage: 'Ruang Teduh sedang merapikan rak buku dan menyeduh hangatnya inspirasi. Kami akan segera kembali!',
           maintenanceEta: 'Segera Kembali',
           backend: {
-            sheetsUrl: '',
+            sheetsUrl: RT_APPS_SCRIPT_URL,
             driveFolderUrl: '',
             cloudflareAuthUrl: '',
             lastSync: null,
@@ -2128,7 +2130,9 @@
         const raw = localStorage.getItem(DB_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed && parsed.users && parsed.posts && parsed.config) {
+          if (parsed && Array.isArray(parsed.users) && Array.isArray(parsed.posts) && parsed.config) {
+            parsed.config.backend = parsed.config.backend || {};
+            parsed.config.backend.sheetsUrl = RT_APPS_SCRIPT_URL;
             return parsed;
           }
         }
@@ -2140,22 +2144,118 @@
       return seeded;
     }
 
+    let rtRemoteReady = false;
+    let rtRemoteLoadError = null;
+    let rtSyncBusy = false;
+    let rtSyncPending = false;
+
+    function mergeRecordsById(remoteItems, localItems) {
+      const merged = new Map();
+      (Array.isArray(localItems) ? localItems : []).forEach(item => {
+        if (item && item.id) merged.set(String(item.id), item);
+      });
+      (Array.isArray(remoteItems) ? remoteItems : []).forEach(item => {
+        if (item && item.id) merged.set(String(item.id), { ...(merged.get(String(item.id)) || {}), ...item });
+      });
+      return Array.from(merged.values());
+    }
+
+    async function loadRemoteStateFromDatabase() {
+      const localState = state;
+      const url = new URL(RT_APPS_SCRIPT_URL);
+      url.searchParams.set('action', 'LOAD_STATE');
+      url.searchParams.set('_', String(Date.now()));
+
+      try {
+        const response = await fetch(url.toString(), {
+          method: 'GET',
+          cache: 'no-store',
+          redirect: 'follow'
+        });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const payload = await response.json();
+        if (payload && payload.success === false) {
+          throw new Error(payload.message || 'Database menolak permintaan LOAD_STATE');
+        }
+
+        const remoteState = payload && (
+          payload.state ||
+          (payload.data && payload.data.state) ||
+          payload.data
+        );
+        if (!remoteState || !Array.isArray(remoteState.users) || !Array.isArray(remoteState.posts)) {
+          throw new Error('Respons LOAD_STATE tidak berisi data pengguna dan karya yang valid.');
+        }
+
+        // Gabungkan data lokal yang mungkin belum sempat terkirim dengan database pusat.
+        // Data pusat menang jika ID yang sama sudah diperbarui dari perangkat lain.
+        const merged = {
+          ...localState,
+          ...remoteState,
+          config: {
+            ...(localState.config || {}),
+            ...(remoteState.config || {}),
+            backend: {
+              ...((localState.config && localState.config.backend) || {}),
+              ...((remoteState.config && remoteState.config.backend) || {}),
+              sheetsUrl: RT_APPS_SCRIPT_URL
+            }
+          }
+        };
+
+        ['users', 'posts', 'comments', 'reports', 'tracks'].forEach(key => {
+          merged[key] = mergeRecordsById(remoteState[key], localState[key]);
+        });
+
+        // Backend sengaja tidak mengirim sandi. Pertahankan sandi hanya pada perangkat
+        // asal untuk akun yang sudah tersimpan lokal; jangan pernah mengirimnya ke publik.
+        const localUsersByEmail = new Map(
+          (localState.users || []).filter(u => u && u.email)
+            .map(u => [String(u.email).toLowerCase(), u])
+        );
+        merged.users = (merged.users || []).map(user => {
+          const localUser = localUsersByEmail.get(String(user.email || '').toLowerCase());
+          if (!localUser) return user;
+          return {
+            ...user,
+            ...(localUser.password ? { password: localUser.password } : {}),
+            ...(localUser.passwordHash ? { passwordHash: localUser.passwordHash } : {}),
+            ...(localUser.salt ? { salt: localUser.salt } : {})
+          };
+        });
+
+        merged.currentUserId = (merged.users || []).some(u => u.id === localState.currentUserId)
+          ? localState.currentUserId
+          : null;
+        state = merged;
+        rtRemoteReady = true;
+        rtRemoteLoadError = null;
+        localStorage.setItem(DB_KEY, JSON.stringify(state));
+
+        // Kirim migrasi data lokal yang belum ada di pusat, tanpa menghapus data pusat.
+        await syncToRemoteSheetsIfConfigured();
+        return true;
+      } catch (error) {
+        rtRemoteReady = false;
+        rtRemoteLoadError = error;
+        console.warn('Gagal memuat database pusat Ruang Teduh:', error);
+        return false;
+      }
+    }
+
     function saveState() {
       try {
         localStorage.setItem(DB_KEY, JSON.stringify(state));
       } catch (e) {
         showToast('Penyimpanan lokal hampir penuh (hindari gambar terlalu besar).', 'warning');
       }
-      // Sinkronisasi latar belakang jika endpoint Spreadsheet sudah dikonfigurasi Admin
       syncToRemoteSheetsIfConfigured();
     }
 
-    let rtSyncBusy = false;
-    let rtSyncPending = false;
-
     async function syncToRemoteSheetsIfConfigured() {
+      if (!rtRemoteReady) return;
       const backend = (state.config && state.config.backend) || {};
-      const url = String(backend.sheetsUrl || '').trim();
+      const url = String(backend.sheetsUrl || RT_APPS_SCRIPT_URL).trim();
       if (!url) return;
 
       // Jika ada perubahan saat pengiriman berlangsung, kirim ulang snapshot terbaru.
@@ -4470,8 +4570,12 @@ export default {
     /* =====================================================================
        INISIALISASI SAAT HALAMAN SELESAI DIMUAT
        ===================================================================== */
-    window.onload = function () {
+    window.onload = async function () {
       initTheme();
+      // Tampilkan cache lokal secepatnya, lalu ambil data terbaru dari database pusat.
+      runEntryLoader();
+      await loadRemoteStateFromDatabase();
+
       spawnFireflies('heroFireflies', 16);
       applySiteBranding();
       renderHeaderAuth();
@@ -4483,8 +4587,9 @@ export default {
         editorArea.addEventListener('input', updateWordCounter);
       }
 
-      // Jalankan layar loading masuk website beranimasi
-      runEntryLoader();
+      if (!rtRemoteReady) {
+        console.warn('Ruang Teduh berjalan dengan cache lokal. Sinkronisasi pusat belum aktif.', rtRemoteLoadError);
+      }
     };
   </script>
 
