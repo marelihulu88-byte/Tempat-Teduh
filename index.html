@@ -2150,18 +2150,54 @@
       syncToRemoteSheetsIfConfigured();
     }
 
+    let rtSyncBusy = false;
+    let rtSyncPending = false;
+
     async function syncToRemoteSheetsIfConfigured() {
-      const url = state.config.backend.sheetsUrl;
+      const backend = (state.config && state.config.backend) || {};
+      const url = String(backend.sheetsUrl || '').trim();
       if (!url) return;
+
+      // Jika ada perubahan saat pengiriman berlangsung, kirim ulang snapshot terbaru.
+      if (rtSyncBusy) {
+        rtSyncPending = true;
+        return;
+      }
+
+      rtSyncBusy = true;
       try {
-        await fetch(url, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'SYNC_STATE', timestamp: new Date().toISOString(), counts: { posts: state.posts.length, users: state.users.length } }),
-        });
+        do {
+          rtSyncPending = false;
+
+          // Salin seluruh data aplikasi, tetapi jangan pernah mengirim sandi/token.
+          const safeState = JSON.parse(JSON.stringify(state));
+          if (Array.isArray(safeState.users)) {
+            safeState.users = safeState.users.map(user => {
+              const safeUser = { ...user };
+              delete safeUser.password;
+              delete safeUser.passwordHash;
+              delete safeUser.salt;
+              delete safeUser.resetToken;
+              delete safeUser.sessionToken;
+              return safeUser;
+            });
+          }
+
+          await fetch(url, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+            body: JSON.stringify({
+              action: 'SYNC_STATE',
+              timestamp: new Date().toISOString(),
+              state: safeState
+            })
+          });
+        } while (rtSyncPending);
       } catch (e) {
-        // Silent fail pada demo client-side
+        console.warn('Sinkronisasi Ruang Teduh gagal dikirim:', e);
+      } finally {
+        rtSyncBusy = false;
       }
     }
 
