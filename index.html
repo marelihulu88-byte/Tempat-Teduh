@@ -1570,6 +1570,10 @@
           <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-stone-950 font-bold text-sm shadow-md transition">
             Masuk Sekarang
           </button>
+          <button type="button" onclick="activateAdminFromLogin()" class="w-full py-2.5 rounded-xl border border-amber-500 text-amber-700 dark:text-amber-300 font-semibold text-xs hover:bg-amber-50 dark:hover:bg-amber-500/10 transition">
+            Aktivasi Autentikasi Admin (Pertama Kali)
+          </button>
+          <p class="text-[11px] text-stone-500 text-center">Khusus aktivasi awal akun Admin lama. Isi email Admin lama dan kata sandi BARU minimal 10 karakter, lalu tekan tombol aktivasi.</p>
 
           <!-- Login demo dihapus; gunakan akun terdaftar. -->
 
@@ -3501,6 +3505,52 @@
         }
       } catch {
         showToast('Gagal memuat gambar yang dipilih.', 'error');
+      }
+    }
+
+    async function activateAdminFromLogin() {
+      const email = String(document.getElementById('loginEmail')?.value || '').trim().toLowerCase();
+      const password = String(document.getElementById('loginPassword')?.value || '');
+      if (!email) {
+        showToast('Isi email akun Admin lama terlebih dahulu.', 'warning');
+        document.getElementById('loginEmail')?.focus();
+        return;
+      }
+      if (password.length < 10) {
+        showToast('Untuk aktivasi pertama, isi kata sandi BARU minimal 10 karakter pada kolom Kata Sandi.', 'warning');
+        document.getElementById('loginPassword')?.focus();
+        return;
+      }
+      const admin = (state.users || []).find(u =>
+        String(u.email || '').trim().toLowerCase() === email &&
+        String(u.role || '').toLowerCase() === 'admin'
+      );
+      if (!admin || !admin.id) {
+        showToast('Akun Admin lama tidak ditemukan pada data yang sedang dimuat. Jangan membuat akun baru; muat ulang halaman dan coba lagi.', 'error');
+        return;
+      }
+      const activationCode = prompt('Masukkan kode aktivasi satu kali dari Google Apps Script. Jangan bagikan kode ini kepada siapa pun.');
+      if (!activationCode) return;
+      try {
+        await showAuthLoader('Mengaktifkan Keamanan Admin...', 'Menghubungkan akun Admin lama ke autentikasi server.', 'Aktivasi Admin', 700);
+        const result = await rtAuthRequest('ADMIN_ACTIVATE', {
+          activationCode: activationCode.trim(),
+          userId: admin.id,
+          email,
+          password
+        });
+        if (result.token) sessionStorage.setItem('rt_admin_session', result.token);
+        admin.email = email;
+        admin.password = password;
+        state.currentUserId = admin.id;
+        saveState();
+        renderHeaderAuth();
+        applyMaintenanceState();
+        showToast('Autentikasi Admin berhasil diaktifkan. Silakan masuk kembali menggunakan kata sandi baru.', 'success');
+        openAuthModal('login');
+      } catch (error) {
+        showToast(error.message || 'Aktivasi Admin gagal. Periksa kode dan deployment Apps Script.', 'error');
+        openAuthModal('login');
       }
     }
 
