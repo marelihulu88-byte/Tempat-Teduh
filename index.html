@@ -4200,14 +4200,14 @@
           <div class="bg-white dark:bg-teduh-nightCard rounded-3xl border border-amber-300 dark:border-amber-500/30 p-5 sm:p-6 space-y-4">
             <div>
               <h3 class="font-display text-lg font-bold">Pengaturan Akun Administrator</h3>
-              <p class="text-xs text-stone-500 mt-1">Ganti username (email login) dan kata sandi Administrator yang sedang digunakan.</p>
+              <p class="text-xs text-stone-500 mt-1">Ganti username dan kata sandi Administrator yang sedang digunakan.</p>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div><label class="block text-xs font-semibold mb-1">Username / Email Login Baru</label><input id="admOwnUsername" type="email" value="${escapeHtml(me?.email || '')}" class="w-full px-3.5 py-2.5 rounded-xl bg-teduh-cream/70 dark:bg-teduh-nightSoft border border-stone-300 dark:border-white/15 text-sm"></div>
-              <div><label class="block text-xs font-semibold mb-1">Kata Sandi Baru</label><input id="admOwnPassword" type="password" minlength="6" placeholder="Kosongkan jika tidak diubah" class="w-full px-3.5 py-2.5 rounded-xl bg-teduh-cream/70 dark:bg-teduh-nightSoft border border-stone-300 dark:border-white/15 text-sm"></div>
+              <div><label class="block text-xs font-semibold mb-1">Username Login Baru</label><input id="admOwnUsername" type="text" autocomplete="username" value="${escapeHtml(me?.username || me?.email || '')}" class="w-full px-3.5 py-2.5 rounded-xl bg-teduh-cream/70 dark:bg-teduh-nightSoft border border-stone-300 dark:border-white/15 text-sm"></div>
+              <div><label class="block text-xs font-semibold mb-1">Kata Sandi Baru</label><input id="admOwnPassword" type="password" minlength="10" placeholder="Kosongkan jika tidak diubah" class="w-full px-3.5 py-2.5 rounded-xl bg-teduh-cream/70 dark:bg-teduh-nightSoft border border-stone-300 dark:border-white/15 text-sm"></div>
             </div>
             <button onclick="updateOwnAdminCredentials()" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-sm font-bold">Simpan Username & Kata Sandi</button>
-            <p class="text-[11px] text-stone-500">Gunakan username dan kata sandi baru saat login berikutnya. Simpan kredensial baru dengan aman.</p>
+            <p class="text-[11px] text-stone-500">Username 3-30 karakter. Kata sandi baru minimal 10 karakter. Riwayat perubahan disimpan di Spreadsheet.</p>
           </div>
           <div class="bg-white dark:bg-teduh-nightCard rounded-3xl border border-stone-200 dark:border-white/10 overflow-hidden">
             <div class="p-5 border-b border-stone-200 dark:border-white/10">
