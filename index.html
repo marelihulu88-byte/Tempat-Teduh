@@ -2167,7 +2167,7 @@
       state.deletedRecords[collection] = list;
     }
 
-    async function loadRemoteStateFromDatabase() {
+    async async function loadRemoteStateFromDatabase() {
       const localState = state;
       const url = new URL(RT_APPS_SCRIPT_URL);
       url.searchParams.set('action', 'LOAD_STATE');
@@ -2265,7 +2265,7 @@
       syncToRemoteSheetsIfConfigured();
     }
 
-    async function syncToRemoteSheetsIfConfigured() {
+    async async function syncToRemoteSheetsIfConfigured() {
       if (!rtRemoteReady) return;
       const backend = (state.config && state.config.backend) || {};
       const url = String(backend.sheetsUrl || RT_APPS_SCRIPT_URL).trim();
@@ -2312,6 +2312,19 @@
       } finally {
         rtSyncBusy = false;
       }
+    }
+
+    async function rtAuthRequest(action, data = {}) {
+      const response = await fetch(RT_APPS_SCRIPT_URL, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+        body: JSON.stringify({ action, ...data })
+      });
+      if (!response.ok) throw new Error('Server autentikasi tidak merespons (HTTP ' + response.status + ').');
+      const result = await response.json();
+      if (!result || result.success !== true) throw new Error(result.error || result.message || 'Permintaan autentikasi ditolak.');
+      return result;
     }
 
     function getCurrentUser() {
@@ -3491,7 +3504,7 @@
       }
     }
 
-    async function handleLoginSubmit(e) {
+    async async function handleLoginSubmit(e) {
       e.preventDefault();
       const email = document.getElementById('loginEmail').value.trim().toLowerCase();
       const pass = document.getElementById('loginPassword').value;
@@ -3499,9 +3512,24 @@
       closeModal('authModal');
       await showAuthLoader('Memverifikasi Akun...', 'Mencocokkan email & sandi pada database Spreadsheet & Cloudflare...', 'Autentikasi Aman', 1200);
 
-      const user = state.users.find(u => u.email.toLowerCase() === email && u.password === pass);
-      if (!user) {
+      let user = state.users.find(u => String(u.email || '').toLowerCase() === email);
+      if (user && user.role === 'admin') {
+        try {
+          const auth = await rtAuthRequest('ADMIN_LOGIN', { email, password: pass });
+          user = state.users.find(u => u.id === auth.userId) || user;
+          sessionStorage.setItem('rt_admin_session', auth.token);
+        } catch (error) {
+          showToast(error.message || 'Email atau kata sandi Admin salah.', 'error');
+          openAuthModal('login');
+          return;
+        }
+      } else if (!user || user.password !== pass) {
         showToast('Email atau kata sandi salah. Silakan coba lagi.', 'error');
+        openAuthModal('login');
+        return;
+      }
+      if (!user) {
+        showToast('Akun tidak ditemukan pada database. Muat ulang halaman.', 'error');
         openAuthModal('login');
         return;
       }
@@ -4455,24 +4483,36 @@ export default {
       const username = String(document.getElementById('admOwnUsername')?.value || '').trim().toLowerCase();
       const password = String(document.getElementById('admOwnPassword')?.value || '');
       if (!username || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(username)) {
-        showToast('Masukkan username/email login yang valid.', 'error');
-        return;
+        showToast('Masukkan username/email login yang valid.', 'error'); return;
       }
-      if (password && password.length < 6) {
-        showToast('Kata sandi minimal 6 karakter.', 'error');
-        return;
+      if (password && password.length < 10) {
+        showToast('Kata sandi baru minimal 10 karakter.', 'error'); return;
       }
       if (state.users.some(u => u.id !== me.id && String(u.email || '').toLowerCase() === username)) {
-        showToast('Username/email tersebut sudah digunakan akun lain.', 'error');
-        return;
+        showToast('Username/email tersebut sudah digunakan akun lain.', 'error'); return;
       }
-      const ok = await customConfirm('Ubah Kredensial Admin', 'Simpan username dan kata sandi Administrator yang baru?');
+      const ok = await customConfirm('Ubah Kredensial Admin', 'Simpan username dan kata sandi Admin pada server?');
       if (!ok) return;
-      me.email = username;
-      if (password) me.password = password;
-      saveState();
-      renderAdminTab();
-      showToast('Username dan kata sandi Admin berhasil diperbarui pada perangkat ini.', 'success');
+      try {
+        const token = sessionStorage.getItem('rt_admin_session') || '';
+        let result;
+        if (!token) {
+          const activationCode = prompt('Masukkan KODE AKTIVASI SATU KALI dari Google Apps Script.');
+          if (!activationCode) return;
+          if (!password) { showToast('Saat aktivasi pertama, isi kata sandi baru minimal 10 karakter.', 'warning'); return; }
+          result = await rtAuthRequest('ADMIN_ACTIVATE', { activationCode: activationCode.trim(), userId: me.id, email: username, password });
+        } else {
+          result = await rtAuthRequest('ADMIN_CHANGE_CREDENTIALS', { token, email: username, password });
+        }
+        if (result.token) sessionStorage.setItem('rt_admin_session', result.token);
+        me.email = username;
+        if (password) me.password = password;
+        saveState();
+        renderAdminTab();
+        showToast('Username dan kata sandi Admin berhasil disimpan di server.', 'success');
+      } catch (error) {
+        showToast(error.message || 'Gagal menyimpan kredensial Admin.', 'error');
+      }
     }
 
     function toggleBlockUser(userId) {
