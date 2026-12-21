@@ -4532,7 +4532,7 @@ export default {
       }
       const username = String(document.getElementById('admOwnUsername')?.value || '').trim().toLowerCase();
       const password = String(document.getElementById('admOwnPassword')?.value || '');
-      if (!username || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(username)) {
+      if (!username || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(username)) {
         showToast('Masukkan username/email login yang valid.', 'error'); return;
       }
       if (password && password.length < 10) {
