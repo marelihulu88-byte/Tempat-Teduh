@@ -4120,52 +4120,41 @@
       }
 
       else if (activeAdminTab === 'users') {
+        const me = getCurrentUser();
         wrap.innerHTML = `
+          <div class="bg-white dark:bg-teduh-nightCard rounded-3xl border border-amber-300 dark:border-amber-500/30 p-5 sm:p-6 space-y-4">
+            <div>
+              <h3 class="font-display text-lg font-bold">Pengaturan Akun Administrator</h3>
+              <p class="text-xs text-stone-500 mt-1">Ganti username (email login) dan kata sandi Administrator yang sedang digunakan.</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div><label class="block text-xs font-semibold mb-1">Username / Email Login Baru</label><input id="admOwnUsername" type="email" value="${escapeHtml(me?.email || '')}" class="w-full px-3.5 py-2.5 rounded-xl bg-teduh-cream/70 dark:bg-teduh-nightSoft border border-stone-300 dark:border-white/15 text-sm"></div>
+              <div><label class="block text-xs font-semibold mb-1">Kata Sandi Baru</label><input id="admOwnPassword" type="password" minlength="6" placeholder="Kosongkan jika tidak diubah" class="w-full px-3.5 py-2.5 rounded-xl bg-teduh-cream/70 dark:bg-teduh-nightSoft border border-stone-300 dark:border-white/15 text-sm"></div>
+            </div>
+            <button onclick="updateOwnAdminCredentials()" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-sm font-bold">Simpan Username & Kata Sandi</button>
+            <p class="text-[11px] text-stone-500">Gunakan username dan kata sandi baru saat login berikutnya. Simpan kredensial baru dengan aman.</p>
+          </div>
           <div class="bg-white dark:bg-teduh-nightCard rounded-3xl border border-stone-200 dark:border-white/10 overflow-hidden">
             <div class="p-5 border-b border-stone-200 dark:border-white/10">
-              <h3 class="font-display text-lg font-bold">Daftar Penulis, Pembaca & Identitas Lengkap</h3>
+              <h3 class="font-display text-lg font-bold">Daftar Penulis, Pembaca & Administrator</h3>
+              <p class="text-xs text-stone-500 mt-1">Admin dapat menghapus akun demo maupun akun pengguna lain. Akun yang sedang dipakai tidak dapat menghapus dirinya sendiri.</p>
             </div>
             <div class="overflow-x-auto">
               <table class="w-full text-left text-xs sm:text-sm">
-                <thead class="bg-teduh-cream dark:bg-teduh-nightSoft text-stone-500 uppercase text-[10px]">
-                  <tr>
-                    <th class="p-4">Pengguna</th>
-                    <th class="p-4">Nama Asli / Panggilan</th>
-                    <th class="p-4">Email & Gender</th>
-                    <th class="p-4">Peran</th>
-                    <th class="p-4">Status</th>
-                    <th class="p-4 text-right">Kontrol</th>
-                  </tr>
-                </thead>
+                <thead class="bg-teduh-cream dark:bg-teduh-nightSoft text-stone-500 uppercase text-[10px]"><tr><th class="p-4">Pengguna</th><th class="p-4">Nama Asli / Panggilan</th><th class="p-4">Email Login</th><th class="p-4">Peran</th><th class="p-4">Status</th><th class="p-4 text-right">Kontrol</th></tr></thead>
                 <tbody class="divide-y divide-stone-200/70 dark:divide-white/10">
                   ${state.users.map(u => `
                     <tr>
-                      <td class="p-4">
-                        <div class="flex items-center gap-2.5">
-                          <img src="${escapeHtml(u.avatarUrl || safeAvatar(u.penName))}" class="w-9 h-9 rounded-full object-cover border border-amber-400" />
-                          <div>
-                            <div class="font-bold">${escapeHtml(u.penName)}</div>
-                            <div class="text-[10px] text-stone-500">${state.posts.filter(p => p.authorId === u.id).length} karya</div>
-                          </div>
-                        </div>
-                      </td>
+                      <td class="p-4"><div class="flex items-center gap-2.5"><img src="${escapeHtml(u.avatarUrl || safeAvatar(u.penName))}" class="w-9 h-9 rounded-full object-cover border border-amber-400" /><div><div class="font-bold">${escapeHtml(u.penName)}</div><div class="text-[10px] text-stone-500">${state.posts.filter(p => p.authorId === u.id).length} karya</div></div></div></td>
                       <td class="p-4">${escapeHtml(u.fullName)}<div class="text-[11px] text-stone-500">Sapaan: ${escapeHtml(u.nickname || '-')}</div></td>
-                      <td class="p-4">${escapeHtml(u.email)}<div class="text-[11px] text-stone-500">${escapeHtml(u.gender || '-')}</div></td>
+                      <td class="p-4">${escapeHtml(u.email)}</td>
                       <td class="p-4 uppercase text-[10px] font-bold">${u.role}</td>
-                      <td class="p-4">
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${u.isBlocked ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">
-                          ${u.isBlocked ? 'Diblokir' : 'Aktif'}
-                        </span>
-                      </td>
+                      <td class="p-4"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${u.isBlocked ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">${u.isBlocked ? 'Diblokir' : 'Aktif'}</span></td>
                       <td class="p-4 text-right whitespace-nowrap space-x-1.5">
                         <button onclick="openAuthorProfile('${u.id}')" class="px-2.5 py-1 rounded-lg bg-stone-200 dark:bg-white/10 text-xs font-semibold">Profil</button>
-                        ${u.role !== 'admin' ? `
-                          <button onclick="toggleBlockUser('${u.id}')" class="px-2.5 py-1 rounded-lg bg-amber-500 text-stone-950 text-xs font-bold">${u.isBlocked ? 'Buka' : 'Blokir'}</button>
-                          <button onclick="deleteUserAccount('${u.id}')" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-xs font-bold">Hapus</button>
-                        ` : ''}
+                        ${u.id !== state.currentUserId ? `<button onclick="toggleBlockUser('${u.id}')" class="px-2.5 py-1 rounded-lg bg-amber-500 text-stone-950 text-xs font-bold">${u.isBlocked ? 'Buka' : 'Blokir'}</button><button onclick="deleteUserAccount('${u.id}')" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-xs font-bold">Hapus</button>` : '<span class="text-[10px] text-emerald-600 font-bold">Akun aktif</span>'}
                       </td>
-                    </tr>
-                  `).join('')}
+                    </tr>`).join('')}
                 </tbody>
               </table>
             </div>
@@ -4449,6 +4438,35 @@ export default {
       applyMaintenanceState();
       renderAdminTab();
       showToast(state.config.maintenanceMode ? 'Mode Maintenance DIAKTIFKAN.' : 'Mode Maintenance DIMATIKAN.', 'info');
+    }
+
+    async function updateOwnAdminCredentials() {
+      const me = getCurrentUser();
+      if (!me || me.role !== 'admin') {
+        showToast('Hanya Administrator yang dapat mengubah akun ini.', 'error');
+        return;
+      }
+      const username = String(document.getElementById('admOwnUsername')?.value || '').trim().toLowerCase();
+      const password = String(document.getElementById('admOwnPassword')?.value || '');
+      if (!username || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(username)) {
+        showToast('Masukkan username/email login yang valid.', 'error');
+        return;
+      }
+      if (password && password.length < 6) {
+        showToast('Kata sandi minimal 6 karakter.', 'error');
+        return;
+      }
+      if (state.users.some(u => u.id !== me.id && String(u.email || '').toLowerCase() === username)) {
+        showToast('Username/email tersebut sudah digunakan akun lain.', 'error');
+        return;
+      }
+      const ok = await customConfirm('Ubah Kredensial Admin', 'Simpan username dan kata sandi Administrator yang baru?');
+      if (!ok) return;
+      me.email = username;
+      if (password) me.password = password;
+      saveState();
+      renderAdminTab();
+      showToast('Username dan kata sandi Admin berhasil diperbarui pada perangkat ini.', 'success');
     }
 
     function toggleBlockUser(userId) {
