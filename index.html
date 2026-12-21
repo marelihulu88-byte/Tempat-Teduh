@@ -2167,7 +2167,7 @@
       state.deletedRecords[collection] = list;
     }
 
-    async async function loadRemoteStateFromDatabase() {
+    async function loadRemoteStateFromDatabase() {
       const localState = state;
       const url = new URL(RT_APPS_SCRIPT_URL);
       url.searchParams.set('action', 'LOAD_STATE');
@@ -2265,7 +2265,7 @@
       syncToRemoteSheetsIfConfigured();
     }
 
-    async async function syncToRemoteSheetsIfConfigured() {
+    async function syncToRemoteSheetsIfConfigured() {
       if (!rtRemoteReady) return;
       const backend = (state.config && state.config.backend) || {};
       const url = String(backend.sheetsUrl || RT_APPS_SCRIPT_URL).trim();
@@ -3504,7 +3504,7 @@
       }
     }
 
-    async async function handleLoginSubmit(e) {
+    async function handleLoginSubmit(e) {
       e.preventDefault();
       const email = document.getElementById('loginEmail').value.trim().toLowerCase();
       const pass = document.getElementById('loginPassword').value;
