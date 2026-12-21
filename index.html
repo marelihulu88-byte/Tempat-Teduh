@@ -1571,15 +1571,8 @@
             Masuk Sekarang
           </button>
 
-          <!-- Akun Demo Cepat -->
-          <div class="pt-4 border-t border-stone-200 dark:border-white/10">
-            <p class="text-[11px] font-semibold text-stone-500 dark:text-stone-400 uppercase tracking-wider mb-2.5">Uji Cepat Akun Demo:</p>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-              <button type="button" onclick="fillDemoCreds('admin@ruangteduh.id','admin123')" class="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/50 text-rose-700 dark:text-rose-300 font-semibold hover:opacity-80">👑 Admin</button>
-              <button type="button" onclick="fillDemoCreds('senja@ruangteduh.id','penulis123')" class="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/50 text-amber-800 dark:text-amber-300 font-semibold hover:opacity-80">✍️ Penulis</button>
-              <button type="button" onclick="fillDemoCreds('bima@ruangteduh.id','pembaca123')" class="p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/50 text-blue-700 dark:text-blue-300 font-semibold hover:opacity-80">📖 Pembaca</button>
-            </div>
-          </div>
+          <!-- Login demo dihapus; gunakan akun terdaftar. -->
+
         </form>
 
         <!-- FORM DAFTAR PENULIS (Data lengkap + wajib foto profil) -->
@@ -3210,7 +3203,15 @@
 
     function submitComment(postId, parentId) {
       const user = requireLoginForAction('mengirim komentar');
-      if (!user) return;
+      if (!user) {
+        openAuthModal('registerReader');
+        return;
+      }
+      if (user.role !== 'reader') {
+        showToast('Fitur komentar hanya tersedia untuk akun Pembaca. Silakan daftar sebagai Pembaca.', 'warning');
+        openAuthModal('registerReader');
+        return;
+      }
       const inputEl = parentId
         ? document.getElementById(`replyInput_${parentId}`)
         : document.getElementById('newCommentInput');
