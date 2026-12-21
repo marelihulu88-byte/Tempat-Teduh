@@ -1536,6 +1536,33 @@
     </div>
   </div>
 
+  <!-- PORTAL ADMIN TERPISAH -->
+  <div id="adminLoginModal" class="fixed inset-0 z-[95] flex items-center justify-center overflow-y-auto bg-black/80 backdrop-blur-sm p-4 hidden">
+    <div class="animate-modal w-full max-w-md rounded-3xl bg-white dark:bg-teduh-nightCard shadow-2xl border border-amber-400/30 overflow-hidden">
+      <div class="px-6 py-5 bg-gradient-to-r from-[#24170F] via-[#4D2E20] to-[#7A4A2B] text-amber-50 flex items-center justify-between">
+        <div>
+          <h3 class="font-script text-3xl text-amber-200 leading-none">Portal Admin</h3>
+          <p class="text-[11px] text-amber-100/80 mt-1">Akses khusus Administrator Ruang Teduh</p>
+        </div>
+        <button type="button" onclick="closeModal('adminLoginModal')" class="w-8 h-8 rounded-full bg-white/15 hover:bg-rose-500 text-white text-xl flex items-center justify-center">×</button>
+      </div>
+      <form id="formAdminLogin" onsubmit="handleAdminLoginSubmit(event)" class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold mb-1">Username Admin</label>
+          <input id="adminLoginUsername" type="text" autocomplete="username" required minlength="3" maxlength="30" placeholder="Masukkan username Admin" class="w-full px-4 py-3 rounded-xl bg-teduh-cream/70 dark:bg-teduh-nightSoft border border-stone-300 dark:border-white/15 text-sm outline-none focus:ring-2 focus:ring-amber-400">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Kata Sandi Admin</label>
+          <input id="adminLoginPassword" type="password" autocomplete="current-password" required placeholder="Masukkan kata sandi Admin" class="w-full px-4 py-3 rounded-xl bg-teduh-cream/70 dark:bg-teduh-nightSoft border border-stone-300 dark:border-white/15 text-sm outline-none focus:ring-2 focus:ring-amber-400">
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-stone-950 font-bold text-sm shadow-md transition">
+          <i class="fa-solid fa-lock mr-2"></i> Masuk Portal Admin
+        </button>
+        <button type="button" onclick="closeModal('adminLoginModal')" class="w-full py-2 text-xs text-stone-500 hover:text-amber-600">Kembali</button>
+      </form>
+    </div>
+  </div>
+
   <!-- =====================================================================
        12. MODAL: LOGIN / DAFTAR PENULIS (Data Lengkap + Foto Wajib) / PENGUNJUNG
        ===================================================================== -->
@@ -1544,7 +1571,7 @@
       <div class="px-6 py-5 bg-gradient-to-r from-teduh-wood via-[#4D2E20] to-teduh-dusk text-amber-50 flex items-center justify-between">
         <div>
           <h3 class="font-script text-3xl text-amber-200 leading-none">Ruang Teduh</h3>
-          <p class="text-[11px] text-amber-100/80 mt-1">Akses Pengunjung, Penulis &amp; Administrator</p>
+          <p class="text-[11px] text-amber-100/80 mt-1">Akses Pengunjung, Pembaca &amp; Penulis</p>
         </div>
         <button onclick="closeModal('authModal')" class="w-8 h-8 rounded-full bg-white/15 hover:bg-rose-500 text-white text-xl flex items-center justify-center">×</button>
       </div>
@@ -1560,23 +1587,24 @@
         <!-- FORM LOGIN -->
         <form id="formLogin" onsubmit="handleLoginSubmit(event)" class="space-y-4">
           <div>
-            <label class="block text-xs font-semibold mb-1">Email</label>
-            <input id="loginEmail" type="email" required="" placeholder="email@contoh.com" class="w-full px-4 py-2.5 rounded-xl bg-teduh-cream/70 dark:bg-teduh-nightSoft border border-stone-300 dark:border-white/15 text-sm outline-none focus:ring-2 focus:ring-amber-400">
+            <label class="block text-xs font-semibold mb-1">Email Pembaca / Penulis</label>
+            <input id="loginEmail" type="email" autocomplete="email" required="" placeholder="email@contoh.com" class="w-full px-4 py-2.5 rounded-xl bg-teduh-cream/70 dark:bg-teduh-nightSoft border border-stone-300 dark:border-white/15 text-sm outline-none focus:ring-2 focus:ring-amber-400">
           </div>
           <div>
             <label class="block text-xs font-semibold mb-1">Kata Sandi</label>
-            <input id="loginPassword" type="password" required="" placeholder="••••••••" class="w-full px-4 py-2.5 rounded-xl bg-teduh-cream/70 dark:bg-teduh-nightSoft border border-stone-300 dark:border-white/15 text-sm outline-none focus:ring-2 focus:ring-amber-400">
+            <input id="loginPassword" type="password" autocomplete="current-password" required="" placeholder="••••••••" class="w-full px-4 py-2.5 rounded-xl bg-teduh-cream/70 dark:bg-teduh-nightSoft border border-stone-300 dark:border-white/15 text-sm outline-none focus:ring-2 focus:ring-amber-400">
           </div>
           <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-stone-950 font-bold text-sm shadow-md transition">
-            Masuk Sekarang
+            Masuk Pembaca / Penulis
           </button>
-          <button type="button" onclick="activateAdminFromLogin()" class="w-full py-2.5 rounded-xl border border-amber-500 text-amber-700 dark:text-amber-300 font-semibold text-xs hover:bg-amber-50 dark:hover:bg-amber-500/10 transition">
-            Aktivasi Autentikasi Admin (Pertama Kali)
+          <div class="relative py-2 flex items-center gap-3">
+            <div class="h-px bg-stone-200 dark:bg-white/10 flex-1"></div>
+            <span class="text-[10px] uppercase tracking-widest text-stone-400">Akses khusus</span>
+            <div class="h-px bg-stone-200 dark:bg-white/10 flex-1"></div>
+          </div>
+          <button type="button" onclick="openAdminLogin()" class="w-full py-3 rounded-xl border border-amber-500/70 bg-amber-50 dark:bg-amber-500/10 text-amber-800 dark:text-amber-200 font-bold text-sm hover:bg-amber-100 dark:hover:bg-amber-500/20 transition">
+            <i class="fa-solid fa-shield-halved mr-2"></i> Portal Admin
           </button>
-          <p class="text-[11px] text-stone-500 text-center">Khusus aktivasi awal akun Admin lama. Isi email Admin lama dan kata sandi BARU minimal 10 karakter, lalu tekan tombol aktivasi.</p>
-
-          <!-- Login demo dihapus; gunakan akun terdaftar. -->
-
         </form>
 
         <!-- FORM DAFTAR PENULIS (Data lengkap + wajib foto profil) -->
@@ -3554,35 +3582,91 @@
       }
     }
 
+    function openAdminLogin() {
+      closeModal('authModal');
+      const modal = document.getElementById('adminLoginModal');
+      if (modal) modal.classList.remove('hidden');
+      setTimeout(() => document.getElementById('adminLoginUsername')?.focus(), 80);
+    }
+
+    async function handleAdminLoginSubmit(e) {
+      e.preventDefault();
+      const username = String(document.getElementById('adminLoginUsername')?.value || '').trim();
+      const password = String(document.getElementById('adminLoginPassword')?.value || '');
+      if (!username || !password) {
+        showToast('Masukkan username dan kata sandi Admin.', 'warning');
+        return;
+      }
+
+      closeModal('adminLoginModal');
+      await showAuthLoader('Memverifikasi Administrator...', 'Menghubungkan Portal Admin ke database pusat Google Drive dan Spreadsheet...', 'Keamanan Administrator', 450);
+
+      try {
+        if (!(await loadRemoteStateFromDatabase())) {
+          throw new Error('Database pusat belum dapat disinkronkan. Periksa koneksi dan coba lagi.');
+        }
+
+        const auth = await rtAuthRequest('ADMIN_LOGIN', { username, password });
+        let user = (state.users || []).find(u => String(u.id) === String(auth.userId));
+
+        if (!user) {
+          user = {
+            id: auth.userId,
+            role: 'admin',
+            username: auth.username || username,
+            email: auth.username || username,
+            fullName: 'Administrator',
+            penName: 'Administrator',
+            isBlocked: false
+          };
+          state.users.push(user);
+        }
+
+        if (user.isBlocked) throw new Error('Akun Administrator sedang dinonaktifkan.');
+
+        user.role = 'admin';
+        user.username = auth.username || username;
+        user.email = auth.username || username;
+        sessionStorage.setItem('rt_admin_session', auth.token);
+        state.currentUserId = user.id;
+        saveState();
+        renderHeaderAuth();
+        applyMaintenanceState();
+        showToast('Selamat datang di Portal Admin, Administrator!', 'success');
+        navigateView('admin');
+      } catch (error) {
+        showToast(error.message || 'Username atau kata sandi Admin salah.', 'error');
+        const modal = document.getElementById('adminLoginModal');
+        if (modal) modal.classList.remove('hidden');
+      }
+    }
+
     async function handleLoginSubmit(e) {
       e.preventDefault();
-      const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+      const email = String(document.getElementById('loginEmail').value || '').trim().toLowerCase();
       const pass = document.getElementById('loginPassword').value;
 
       closeModal('authModal');
-      await showAuthLoader('Memverifikasi Akun...', 'Mencocokkan email & sandi pada database Spreadsheet & Cloudflare...', 'Autentikasi Aman', 1200);
+      await showAuthLoader('Menyinkronkan Database...', 'Mengambil data terbaru dari Google Drive dan Spreadsheet sebelum membuka portal...', 'Sinkronisasi Aman', 450);
 
-      let user = state.users.find(u => String(u.email || '').toLowerCase() === email);
-      if (user && user.role === 'admin') {
-        try {
-          const auth = await rtAuthRequest('ADMIN_LOGIN', { email, password: pass });
-          user = state.users.find(u => u.id === auth.userId) || user;
-          sessionStorage.setItem('rt_admin_session', auth.token);
-        } catch (error) {
-          showToast(error.message || 'Email atau kata sandi Admin salah.', 'error');
-          openAuthModal('login');
-          return;
-        }
-      } else if (!user || user.password !== pass) {
+      if (!(await loadRemoteStateFromDatabase())) {
+        showToast('Database pusat belum dapat disinkronkan. Periksa koneksi lalu coba lagi.', 'error');
+        openAuthModal('login');
+        return;
+      }
+
+      const user = (state.users || []).find(u =>
+        String(u.email || '').trim().toLowerCase() === email &&
+        String(u.role || '').toLowerCase() !== 'admin' &&
+        String(u.role || '').toLowerCase() !== 'administrator'
+      );
+
+      if (!user || user.password !== pass) {
         showToast('Email atau kata sandi salah. Silakan coba lagi.', 'error');
         openAuthModal('login');
         return;
       }
-      if (!user) {
-        showToast('Akun tidak ditemukan pada database. Muat ulang halaman.', 'error');
-        openAuthModal('login');
-        return;
-      }
+
       if (user.isBlocked) {
         showToast('Akun ini sedang dinonaktifkan oleh Administrator.', 'error');
         return;
@@ -3592,10 +3676,9 @@
       saveState();
       renderHeaderAuth();
       applyMaintenanceState();
-      showToast(`Selamat datang kembali, ${user.penName}!`, 'success');
+      showToast(`Selamat datang kembali, ${user.penName || user.fullName || 'Pengguna'}!`, 'success');
 
-      if (user.role === 'admin') navigateView('admin');
-      else if (user.role === 'author') navigateView('studio');
+      if (user.role === 'author') navigateView('studio');
       else navigateView('home');
     }
 
@@ -4209,14 +4292,14 @@
           <div class="bg-white dark:bg-teduh-nightCard rounded-3xl border border-amber-300 dark:border-amber-500/30 p-5 sm:p-6 space-y-4">
             <div>
               <h3 class="font-display text-lg font-bold">Pengaturan Akun Administrator</h3>
-              <p class="text-xs text-stone-500 mt-1">Ganti username (email login) dan kata sandi Administrator yang sedang digunakan.</p>
+              <p class="text-xs text-stone-500 mt-1">Ganti username dan kata sandi Administrator yang sedang digunakan.</p>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div><label class="block text-xs font-semibold mb-1">Username / Email Login Baru</label><input id="admOwnUsername" type="email" value="${escapeHtml(me?.email || '')}" class="w-full px-3.5 py-2.5 rounded-xl bg-teduh-cream/70 dark:bg-teduh-nightSoft border border-stone-300 dark:border-white/15 text-sm"></div>
-              <div><label class="block text-xs font-semibold mb-1">Kata Sandi Baru</label><input id="admOwnPassword" type="password" minlength="6" placeholder="Kosongkan jika tidak diubah" class="w-full px-3.5 py-2.5 rounded-xl bg-teduh-cream/70 dark:bg-teduh-nightSoft border border-stone-300 dark:border-white/15 text-sm"></div>
+              <div><label class="block text-xs font-semibold mb-1">Username Login Baru</label><input id="admOwnUsername" type="text" autocomplete="username" value="${escapeHtml(me?.username || me?.email || '')}" class="w-full px-3.5 py-2.5 rounded-xl bg-teduh-cream/70 dark:bg-teduh-nightSoft border border-stone-300 dark:border-white/15 text-sm"></div>
+              <div><label class="block text-xs font-semibold mb-1">Kata Sandi Baru</label><input id="admOwnPassword" type="password" minlength="10" placeholder="Kosongkan jika tidak diubah" class="w-full px-3.5 py-2.5 rounded-xl bg-teduh-cream/70 dark:bg-teduh-nightSoft border border-stone-300 dark:border-white/15 text-sm"></div>
             </div>
             <button onclick="updateOwnAdminCredentials()" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-sm font-bold">Simpan Username & Kata Sandi</button>
-            <p class="text-[11px] text-stone-500">Gunakan username dan kata sandi baru saat login berikutnya. Simpan kredensial baru dengan aman.</p>
+            <p class="text-[11px] text-stone-500">Username 3-30 karakter. Kata sandi baru minimal 10 karakter. Riwayat perubahan disimpan di Spreadsheet.</p>
           </div>
           <div class="bg-white dark:bg-teduh-nightCard rounded-3xl border border-stone-200 dark:border-white/10 overflow-hidden">
             <div class="p-5 border-b border-stone-200 dark:border-white/10">
@@ -4526,43 +4609,23 @@ export default {
 
     async function updateOwnAdminCredentials() {
       const me = getCurrentUser();
-      if (!me || me.role !== 'admin') {
-        showToast('Hanya Administrator yang dapat mengubah akun ini.', 'error');
-        return;
-      }
-      const username = String(document.getElementById('admOwnUsername')?.value || '').trim().toLowerCase();
+      if (!me || me.role !== 'admin') { showToast('Hanya Administrator yang dapat mengubah akun ini.', 'error'); return; }
+      const username = String(document.getElementById('admOwnUsername')?.value || '').trim();
       const password = String(document.getElementById('admOwnPassword')?.value || '');
-      if (!username || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(username)) {
-        showToast('Masukkan username/email login yang valid.', 'error'); return;
+      if (!/^[a-zA-Z0-9._-]{3,30}$/.test(username)) {
+        showToast('Username harus 3-30 karakter: huruf, angka, titik, garis bawah, atau tanda hubung.', 'error'); return;
       }
-      if (password && password.length < 10) {
-        showToast('Kata sandi baru minimal 10 karakter.', 'error'); return;
-      }
-      if (state.users.some(u => u.id !== me.id && String(u.email || '').toLowerCase() === username)) {
-        showToast('Username/email tersebut sudah digunakan akun lain.', 'error'); return;
-      }
+      if (password && password.length < 10) { showToast('Kata sandi baru minimal 10 karakter.', 'error'); return; }
       const ok = await customConfirm('Ubah Kredensial Admin', 'Simpan username dan kata sandi Admin pada server?');
       if (!ok) return;
       try {
         const token = sessionStorage.getItem('rt_admin_session') || '';
-        let result;
-        if (!token) {
-          const activationCode = prompt('Masukkan KODE AKTIVASI SATU KALI dari Google Apps Script.');
-          if (!activationCode) return;
-          if (!password) { showToast('Saat aktivasi pertama, isi kata sandi baru minimal 10 karakter.', 'warning'); return; }
-          result = await rtAuthRequest('ADMIN_ACTIVATE', { activationCode: activationCode.trim(), userId: me.id, email: username, password });
-        } else {
-          result = await rtAuthRequest('ADMIN_CHANGE_CREDENTIALS', { token, email: username, password });
-        }
+        if (!token) throw new Error('Sesi Admin tidak ditemukan. Silakan login kembali.');
+        const result = await rtAuthRequest('ADMIN_CHANGE_CREDENTIALS', { token, username, password });
         if (result.token) sessionStorage.setItem('rt_admin_session', result.token);
-        me.email = username;
-        if (password) me.password = password;
-        saveState();
-        renderAdminTab();
-        showToast('Username dan kata sandi Admin berhasil disimpan di server.', 'success');
-      } catch (error) {
-        showToast(error.message || 'Gagal menyimpan kredensial Admin.', 'error');
-      }
+        me.username = username; me.email = username; saveState(); renderAdminTab();
+        showToast('Kredensial Admin berhasil diperbarui dan riwayatnya dicatat di Spreadsheet.', 'success');
+      } catch (error) { showToast(error.message || 'Gagal menyimpan kredensial Admin.', 'error'); }
     }
 
     function toggleBlockUser(userId) {
