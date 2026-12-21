@@ -320,7 +320,7 @@
   <!-- =====================================================================
        1. LOADING SCREEN AWAL (Masuk ke Website)
        ===================================================================== -->
-  <div id="entryLoader" class="fixed inset-0 z-[120] flex flex-col items-center justify-center px-6 text-center transition-opacity duration-700 hidden" style="background: radial-gradient(circle at 50% 35%, rgb(61, 43, 82) 0%, rgb(28, 26, 50) 45%, rgb(13, 16, 32) 100%); opacity: 0;">
+  <div id="entryLoader" class="fixed inset-0 z-[120] flex flex-col items-center justify-center px-6 text-center transition-opacity duration-700" style="background: radial-gradient(circle at 50% 35%, rgb(61, 43, 82) 0%, rgb(28, 26, 50) 45%, rgb(13, 16, 32) 100%); opacity: 1;">
     <!-- Partikel Cahaya -->
     <div id="entryFireflies" class="absolute inset-0 overflow-hidden pointer-events-none"><span class="firefly" style="left: 46.1561%; bottom: 42.7533%; animation-duration: 5.94283s; animation-delay: 0.777068s; transform: scale(1.26492);"></span><span class="firefly" style="left: 54.3646%; bottom: 41.4154%; animation-duration: 8.98111s; animation-delay: 1.2973s; transform: scale(1.1123);"></span><span class="firefly" style="left: 87.0408%; bottom: 32.4564%; animation-duration: 5.67057s; animation-delay: 1.72704s; transform: scale(0.906912);"></span><span class="firefly" style="left: 14.8998%; bottom: 38.3285%; animation-duration: 5.32647s; animation-delay: 0.933538s; transform: scale(1.06792);"></span><span class="firefly" style="left: 6.37884%; bottom: 42.0646%; animation-duration: 6.92179s; animation-delay: 0.0821609s; transform: scale(0.661269);"></span><span class="firefly" style="left: 90.5161%; bottom: 39.4053%; animation-duration: 4.96724s; animation-delay: 1.53546s; transform: scale(0.907401);"></span><span class="firefly" style="left: 15.1075%; bottom: 37.2754%; animation-duration: 8.16535s; animation-delay: 3.36543s; transform: scale(1.38862);"></span><span class="firefly" style="left: 57.0276%; bottom: 29.0539%; animation-duration: 4.70348s; animation-delay: 2.19478s; transform: scale(0.775779);"></span><span class="firefly" style="left: 36.0335%; bottom: 18.4569%; animation-duration: 8.72807s; animation-delay: 1.07984s; transform: scale(0.511543);"></span><span class="firefly" style="left: 8.85004%; bottom: 39.9574%; animation-duration: 7.29626s; animation-delay: 0.253043s; transform: scale(1.20918);"></span><span class="firefly" style="left: 19.8896%; bottom: 19.1439%; animation-duration: 4.23502s; animation-delay: 1.19029s; transform: scale(0.57597);"></span><span class="firefly" style="left: 68.3766%; bottom: 42.7646%; animation-duration: 8.57361s; animation-delay: 3.40632s; transform: scale(1.18232);"></span><span class="firefly" style="left: 7.81285%; bottom: 33.7527%; animation-duration: 7.48337s; animation-delay: 2.54698s; transform: scale(1.24598);"></span><span class="firefly" style="left: 39.693%; bottom: 22.6886%; animation-duration: 5.16782s; animation-delay: 3.19166s; transform: scale(0.658513);"></span><span class="firefly" style="left: 8.93878%; bottom: 19.5218%; animation-duration: 5.48936s; animation-delay: 1.44907s; transform: scale(1.16784);"></span><span class="firefly" style="left: 81.3737%; bottom: 43.5848%; animation-duration: 7.70759s; animation-delay: 1.87907s; transform: scale(0.930583);"></span><span class="firefly" style="left: 37.3903%; bottom: 40.3613%; animation-duration: 8.99846s; animation-delay: 1.09265s; transform: scale(0.724923);"></span><span class="firefly" style="left: 72.68%; bottom: 4.83389%; animation-duration: 7.65148s; animation-delay: 0.312464s; transform: scale(0.767689);"></span><span class="firefly" style="left: 75.7855%; bottom: 33.7873%; animation-duration: 4.99195s; animation-delay: 3.75899s; transform: scale(0.873671);"></span><span class="firefly" style="left: 79.1707%; bottom: 28.0679%; animation-duration: 8.22385s; animation-delay: 3.01782s; transform: scale(0.835909);"></span></div>
 
@@ -2251,16 +2251,32 @@
     }
 
     function runEntryLoader() {
-      spawnFireflies('entryFireflies', 20);
+      const loader = document.getElementById('entryLoader');
+      const fireflies = document.getElementById('entryFireflies');
       const quoteEl = document.getElementById('entryQuote');
-      quoteEl.textContent = LOADING_QUOTES[Math.floor(Math.random() * LOADING_QUOTES.length)];
       const bar = document.getElementById('entryProgressBar');
       const status = document.getElementById('entryStatusText');
+
+      if (!loader || !bar || !status) return;
+
+      // Tampilkan setiap kali halaman dibuka, termasuk saat pengunjung kembali.
+      loader.classList.remove('hidden');
+      loader.style.opacity = '1';
+      bar.style.width = '0%';
+      if (fireflies) fireflies.innerHTML = '';
+      spawnFireflies('entryFireflies', 20);
+      if (quoteEl && typeof LOADING_QUOTES !== 'undefined' && LOADING_QUOTES.length) {
+        quoteEl.textContent = LOADING_QUOTES[Math.floor(Math.random() * LOADING_QUOTES.length)];
+      }
+
+      // Website menyiapkan cache lokal terlebih dahulu agar halaman tetap cepat.
+      // Endpoint Spreadsheet yang tersedia saat ini hanya menerima sinkronisasi,
+      // belum menyediakan operasi baca/refresh data saat pengunjung masuk.
       const steps = [
-        { p: 32, t: 'Menghubungkan ke database Spreadsheet & Drive...' },
-        { p: 68, t: 'Menata karya novel, curhat, puisi, sajak & pantun...' },
-        { p: 92, t: 'Menyalakan lentera hangat Ruang Teduh...' },
-        { p: 100, t: 'Selamat datang di Ruang Teduh ✨' },
+        { p: 24, t: 'Membuka data tersimpan agar Ruang Teduh tetap responsif...' },
+        { p: 52, t: 'Menyiapkan akun, karya, komentar, dan koleksi...' },
+        { p: 78, t: 'Memeriksa konfigurasi koneksi database...' },
+        { p: 100, t: 'Ruang Teduh siap menemanimu. Selamat datang ✨' },
       ];
       let idx = 0;
       const timer = setInterval(() => {
@@ -2268,13 +2284,13 @@
           bar.style.width = `${steps[idx].p}%`;
           status.textContent = steps[idx].t;
           idx++;
-        } else {
-          clearInterval(timer);
-          const loader = document.getElementById('entryLoader');
-          loader.style.opacity = '0';
-          setTimeout(() => loader.classList.add('hidden'), 650);
+          return;
         }
-      }, 460);
+
+        clearInterval(timer);
+        loader.style.opacity = '0';
+        setTimeout(() => loader.classList.add('hidden'), 700);
+      }, 520);
     }
 
     function showAuthLoader(title, subtitle, stepLabel, duration = 1250) {
