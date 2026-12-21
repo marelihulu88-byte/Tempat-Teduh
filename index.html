@@ -2406,9 +2406,10 @@
       const bar = document.getElementById('entryProgressBar');
       const status = document.getElementById('entryStatusText');
 
-      if (!loader || !bar || !status) return;
+      if (!loader || !bar || !status) return async () => {};
 
-      // Tampilkan setiap kali halaman dibuka, termasuk saat pengunjung kembali.
+      // Loader tidak boleh selesai berdasarkan timer. Ia menunggu database,
+      // render navigasi, dan tampilan pengunjung benar-benar siap.
       loader.classList.remove('hidden');
       loader.style.opacity = '1';
       bar.style.width = '0%';
@@ -2418,14 +2419,11 @@
         quoteEl.textContent = LOADING_QUOTES[Math.floor(Math.random() * LOADING_QUOTES.length)];
       }
 
-      // Website menyiapkan cache lokal terlebih dahulu agar halaman tetap cepat.
-      // Endpoint Spreadsheet yang tersedia saat ini hanya menerima sinkronisasi,
-      // belum menyediakan operasi baca/refresh data saat pengunjung masuk.
       const steps = [
-        { p: 24, t: 'Membuka data tersimpan agar Ruang Teduh tetap responsif...' },
-        { p: 52, t: 'Menyiapkan akun, karya, komentar, dan koleksi...' },
-        { p: 78, t: 'Memeriksa konfigurasi koneksi database...' },
-        { p: 100, t: 'Ruang Teduh siap menemanimu. Selamat datang ✨' },
+        { p: 20, t: 'Membuka Ruang Teduh dan menyiapkan tampilan...' },
+        { p: 45, t: 'Mengambil data karya dan daftar penulis...' },
+        { p: 70, t: 'Menyelaraskan data terbaru dari database...' },
+        { p: 90, t: 'Merapikan tampilan pengunjung...' },
       ];
       let idx = 0;
       const timer = setInterval(() => {
@@ -2433,13 +2431,21 @@
           bar.style.width = `${steps[idx].p}%`;
           status.textContent = steps[idx].t;
           idx++;
-          return;
+        } else {
+          clearInterval(timer);
         }
+      }, 450);
 
+      // Dipanggil hanya setelah proses pemuatan data dan render halaman selesai.
+      return async () => {
         clearInterval(timer);
+        bar.style.width = '100%';
+        status.textContent = 'Ruang Teduh siap. Selamat datang ✨';
+        await new Promise(resolve => setTimeout(resolve, 650));
         loader.style.opacity = '0';
-        setTimeout(() => loader.classList.add('hidden'), 700);
-      }, 520);
+        await new Promise(resolve => setTimeout(resolve, 700));
+        loader.classList.add('hidden');
+      };
     }
 
     function showAuthLoader(title, subtitle, stepLabel, duration = 1250) {
@@ -4621,8 +4627,11 @@ export default {
        ===================================================================== */
     window.onload = async function () {
       initTheme();
-      // Tampilkan cache lokal secepatnya, lalu ambil data terbaru dari database pusat.
-      runEntryLoader();
+      const finishEntryLoader = runEntryLoader();
+
+      // Tunggu data pusat (atau fallback cache bila koneksi gagal) sebelum
+      // menampilkan header dan halaman akhir. Ini mencegah akun demo/cache
+      // muncul sesaat lalu berubah menjadi tampilan pengunjung.
       await loadRemoteStateFromDatabase();
 
       spawnFireflies('heroFireflies', 16);
@@ -4639,6 +4648,8 @@ export default {
       if (!rtRemoteReady) {
         console.warn('Ruang Teduh berjalan dengan cache lokal. Sinkronisasi pusat belum aktif.', rtRemoteLoadError);
       }
+
+      await finishEntryLoader();
     };
   </script>
 
