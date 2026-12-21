@@ -2507,6 +2507,30 @@
       });
     }
 
+    // Loader khusus Admin: tetap tampil sampai proses database dan autentikasi selesai.
+    function startAdminSyncLoader(title, subtitle, stepLabel) {
+      const el = document.getElementById('authLoader');
+      if (!el) return;
+      document.getElementById('authLoaderTitle').textContent = title;
+      document.getElementById('authLoaderSub').textContent = subtitle;
+      document.getElementById('authLoaderStep').textContent = stepLabel;
+      el.classList.remove('hidden');
+    }
+
+    function updateAdminSyncLoader(title, subtitle, stepLabel) {
+      const titleEl = document.getElementById('authLoaderTitle');
+      const subEl = document.getElementById('authLoaderSub');
+      const stepEl = document.getElementById('authLoaderStep');
+      if (titleEl) titleEl.textContent = title;
+      if (subEl) subEl.textContent = subtitle;
+      if (stepEl) stepEl.textContent = stepLabel;
+    }
+
+    function stopAdminSyncLoader() {
+      const el = document.getElementById('authLoader');
+      if (el) el.classList.add('hidden');
+    }
+
     function showWorkLoader(duration = 850) {
       return new Promise(resolve => {
         const el = document.getElementById('workLoader');
@@ -3599,12 +3623,28 @@
       }
 
       closeModal('adminLoginModal');
-      await showAuthLoader('Memverifikasi Administrator...', 'Menghubungkan Portal Admin ke database pusat Google Drive dan Spreadsheet...', 'Keamanan Administrator', 450);
+      startAdminSyncLoader(
+        'Menyiapkan Portal Administrator...',
+        'Menghubungkan ke Google Drive dan Google Spreadsheet. Mohon tunggu sampai sinkronisasi selesai.',
+        'Menghubungkan Database Pusat'
+      );
 
       try {
+        updateAdminSyncLoader(
+          'Menyinkronkan Database...',
+          'Mengambil data pengguna, karya, komentar, pengaduan, musik, dan pengaturan terbaru.',
+          'Tahap 1 dari 2 • Sinkronisasi Google Drive & Spreadsheet'
+        );
+
         if (!(await loadRemoteStateFromDatabase())) {
           throw new Error('Database pusat belum dapat disinkronkan. Periksa koneksi dan coba lagi.');
         }
+
+        updateAdminSyncLoader(
+          'Memverifikasi Administrator...',
+          'Database berhasil dimuat. Sedang memeriksa username dan kata sandi Admin.',
+          'Tahap 2 dari 2 • Verifikasi Keamanan'
+        );
 
         const auth = await rtAuthRequest('ADMIN_LOGIN', { username, password });
         let user = (state.users || []).find(u => String(u.id) === String(auth.userId));
@@ -3632,12 +3672,20 @@
         saveState();
         renderHeaderAuth();
         applyMaintenanceState();
-        showToast('Selamat datang di Portal Admin, Administrator!', 'success');
+        updateAdminSyncLoader(
+          'Portal Admin Siap!',
+          'Sinkronisasi database dan verifikasi keamanan berhasil. Membuka dashboard Administrator...',
+          'Berhasil • Membuka Portal Admin'
+        );
+        await new Promise(resolve => setTimeout(resolve, 500));
         navigateView('admin');
+        showToast('Selamat datang di Portal Admin, Administrator!', 'success');
       } catch (error) {
         showToast(error.message || 'Username atau kata sandi Admin salah.', 'error');
         const modal = document.getElementById('adminLoginModal');
         if (modal) modal.classList.remove('hidden');
+      } finally {
+        stopAdminSyncLoader();
       }
     }
 
