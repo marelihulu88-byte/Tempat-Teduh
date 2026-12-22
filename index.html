@@ -1869,7 +1869,7 @@
           maintenanceEta: 'Segera Kembali',
           adminCustomized: false,
           backend: {
-            sheetsUrl: 'https://script.google.com/macros/s/AKfycbwRqcP2DR5W1hZ5crd0w9CKcRczAVJBF8hSw50mowtgbiuPp3CEi7yLvyPRvR_qMDTy/exec',
+            sheetsUrl: '',
             driveFolderUrl: '',
             cloudflareAuthUrl: '',
             lastSync: null,
@@ -2105,9 +2105,6 @@
        STATE GLOBAL & PENYIMPANAN (LOCAL + ADAPTER GOOGLE SHEETS / DRIVE / CF)
        ===================================================================== */
     let state = loadState();
-    // Gunakan endpoint Web App yang diberikan; tetap hormati URL khusus jika Admin sudah mengaturnya.
-    if (!state.config.backend) state.config.backend = {};
-    if (!state.config.backend.sheetsUrl) state.config.backend.sheetsUrl = 'https://script.google.com/macros/s/AKfycbwRqcP2DR5W1hZ5crd0w9CKcRczAVJBF8hSw50mowtgbiuPp3CEi7yLvyPRvR_qMDTy/exec';
     let activeView = 'home';
     let activeCategory = 'Semua';
     let activeLibraryTab = 'bookmarks';
@@ -2355,76 +2352,31 @@
       }
     }
 
-    function readConfigValue(value) {
-      if (typeof value !== 'string') return value;
-      const trimmed = value.trim();
-      if (trimmed === 'true') return true;
-      if (trimmed === 'false') return false;
-      try { return JSON.parse(trimmed); } catch { return value; }
-    }
-
-    async function loadRemoteMaintenanceConfig() {
-      const url = (state.config.backend.sheetsUrl || '').trim();
-      if (!url) return { ok: false, skipped: true };
-      try {
-        const response = await fetch(`${url}${url.includes('?') ? '&' : '?'}action=get_public_data&_=${Date.now()}`, { cache: 'no-store' });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const data = await response.json();
-        if (!data || data.ok !== true || !Array.isArray(data.config)) throw new Error('Format data konfigurasi tidak valid');
-        const remote = {};
-        data.config.forEach(row => { if (row && row.key) remote[String(row.key)] = readConfigValue(row.value); });
-        if (Object.prototype.hasOwnProperty.call(remote, 'maintenanceMode')) state.config.maintenanceMode = !!remote.maintenanceMode;
-        if (Object.prototype.hasOwnProperty.call(remote, 'maintenanceMessage')) state.config.maintenanceMessage = String(remote.maintenanceMessage || '');
-        if (Object.prototype.hasOwnProperty.call(remote, 'maintenanceEta')) state.config.maintenanceEta = String(remote.maintenanceEta || 'Segera Kembali');
-        try { localStorage.setItem(DB_KEY, JSON.stringify(state)); } catch (_) {}
-        return { ok: true, data };
-      } catch (error) {
-        console.warn('Gagal mengambil status maintenance dari Spreadsheet:', error);
-        return { ok: false, error: error.message };
-      }
-    }
-
-    async function saveRemoteMaintenanceConfig() {
-      const result = await postToSheets({
-        action: 'SAVE_CONFIG',
-        config: {
-          maintenanceMode: !!state.config.maintenanceMode,
-          maintenanceMessage: state.config.maintenanceMessage || '',
-          maintenanceEta: state.config.maintenanceEta || 'Segera Kembali'
-        }
-      });
-      if (!result.ok) console.warn('Status maintenance belum berhasil disimpan ke Spreadsheet:', result.error || result.data);
-      return result;
-    }
-
-    async function runEntryLoader() {
+    function runEntryLoader() {
       spawnFireflies('entryFireflies', 20);
       const quoteEl = document.getElementById('entryQuote');
       quoteEl.textContent = LOADING_QUOTES[Math.floor(Math.random() * LOADING_QUOTES.length)];
       const bar = document.getElementById('entryProgressBar');
       const status = document.getElementById('entryStatusText');
       const steps = [
-        { p: 32, t: 'Menghubungkan ke database Spreadsheet...' },
-        { p: 68, t: 'Memeriksa status website & pengaturan bersama...' },
-        { p: 92, t: 'Menata ruang baca dan karya...' }
+        { p: 32, t: 'Menghubungkan ke database Spreadsheet & Drive...' },
+        { p: 68, t: 'Menata karya novel, curhat, puisi, sajak & pantun...' },
+        { p: 92, t: 'Menyalakan lentera hangat Ruang Teduh...' },
+        { p: 100, t: 'Selamat datang di Ruang Teduh âœ¨' },
       ];
-      for (const step of steps) {
-        bar.style.width = `${step.p}%`;
-        status.textContent = step.t;
-        await new Promise(resolve => setTimeout(resolve, 300));
-      }
-      // Jangan tutup layar awal sebelum pemeriksaan database selesai (maks. 12 detik).
-      await Promise.race([
-        loadRemoteMaintenanceConfig(),
-        new Promise(resolve => setTimeout(resolve, 12000))
-      ]);
-      applySiteBranding();
-      bar.style.width = '100%';
-      status.textContent = 'Selamat datang di Ruang Teduh âœ¨';
-      await new Promise(resolve => setTimeout(resolve, 250));
-      const loader = document.getElementById('entryLoader');
-      loader.style.opacity = '0';
-      setTimeout(() => loader.classList.add('hidden'), 650);
+      let idx = 0;
+      const timer = setInterval(() => {
+        if (idx < steps.length) {
+          bar.style.width = `${steps[idx].p}%`;
+          status.textContent = steps[idx].t;
+          idx++;
+        } else {
+          clearInterval(timer);
+          const loader = document.getElementById('entryLoader');
+          loader.style.opacity = '0';
+          setTimeout(() => loader.classList.add('hidden'), 650);
+        }
+      }, 460);
     }
 
     function showAuthLoader(title, subtitle, stepLabel, duration = 1250) {
@@ -2544,13 +2496,12 @@
       document.getElementById('maintenanceDisableAdminBtn').classList.toggle('hidden', !isAdmin);
     }
 
-    async function toggleMaintenanceFromBanner() {
+    function toggleMaintenanceFromBanner() {
       state.config.maintenanceMode = false;
       saveState();
       applyMaintenanceState();
       if (activeView === 'admin') renderAdminTab();
-      const remote = await saveRemoteMaintenanceConfig();
-      showToast(remote.ok ? 'Mode Maintenance dimatikan untuk semua perangkat.' : 'Gagal menyinkronkan perubahan Maintenance ke Spreadsheet.', remote.ok ? 'success' : 'warning');
+      showToast('Mode Maintenance dimatikan. Website kembali terbuka untuk semua.', 'success');
     }
 
     function disableMaintenanceFromOverlay() {
@@ -4868,17 +4819,16 @@ export default {
         .text(d => d.count);
     }
 
-    async function quickToggleMaintenance() {
+    function quickToggleMaintenance() {
       state.config.maintenanceMode = !state.config.maintenanceMode;
       saveState();
       applyMaintenanceState();
       renderAdminTab();
-      const remote = await saveRemoteMaintenanceConfig();
       showToast(
-        remote.ok
-          ? (state.config.maintenanceMode ? 'Mode Maintenance aktif untuk semua perangkat.' : 'Mode Maintenance dimatikan untuk semua perangkat.')
-          : 'Status berubah di perangkat ini, tetapi gagal disimpan ke Spreadsheet. Periksa koneksi Web App.',
-        remote.ok ? 'success' : 'warning'
+        state.config.maintenanceMode
+          ? 'Mode Maintenance diaktifkan untuk pengunjung & penulis.'
+          : 'Mode Maintenance dimatikan. Website kembali normal.',
+        'info'
       );
     }
 
@@ -5058,14 +5008,13 @@ export default {
       showToast(`Akun berhasil dihapus.${formatDualSyncNote(syncRes)}`, 'info');
     }
 
-    async function saveAdminMaintenance() {
+    function saveAdminMaintenance() {
       state.config.maintenanceMode = document.getElementById('admMaintToggle').checked;
       state.config.maintenanceMessage = document.getElementById('admMaintMsg').value.trim();
       state.config.maintenanceEta = document.getElementById('admMaintEta').value.trim() || 'Segera Kembali';
       saveState();
       applyMaintenanceState();
-      const remote = await saveRemoteMaintenanceConfig();
-      showToast(remote.ok ? 'Pengaturan Maintenance berhasil disimpan untuk semua perangkat.' : 'Pengaturan tersimpan lokal, tetapi gagal dikirim ke Spreadsheet. Periksa koneksi Web App.', remote.ok ? 'success' : 'warning');
+      showToast('Pengaturan Mode Maintenance diperbarui.', 'success');
     }
 
     function addSoundCloudTrack() {
