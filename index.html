@@ -1217,6 +1217,7 @@
     const STORAGE_KEY = 'tempat_teduh_db_v1';
     const SESSION_KEY = 'tempat_teduh_session_v1';
     const GAS_URL_KEY = 'tempat_teduh_gas_url';
+    const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyMTW6_KnXvVRoYhbpvXpba13EeV6TsSYKm6x4GxbSjK9T-EP28kK2LVN0ca2O2_YEADg/exec';
     const THEME_KEY = 'tempat_teduh_theme';
     const CATEGORIES = ['Semua', 'Curhat', 'Cerita', 'Puisi', 'Sajak', 'Pantun', 'Novel'];
     const DEFAULT_AVATAR = 'https://placehold.co/150x150/3a5a40/faf7f2?text=TT';
@@ -1226,7 +1227,7 @@
     const STATE = {
       db: null,
       sessionUser: null,
-      gasUrl: localStorage.getItem(GAS_URL_KEY) || '',
+      gasUrl: GAS_WEB_APP_URL,
       selectedCategory: 'Semua',
       activePostId: null,
       activeChapterIdx: 0,
@@ -1677,16 +1678,14 @@
         try { STATE.sessionUser = JSON.parse(savedSession); } catch (_) {}
       }
 
-      if (STATE.gasUrl) {
-        try {
-          const data = await callGAS('initApp');
-          if (data && data.settings) {
-            STATE.db = data;
-            saveLocalDB();
-          }
-        } catch (err) {
-          showToast('Gagal memuat dari Spreadsheet, beralih ke cache lokal: ' + err.message, 'warning');
-        }
+      // Database pusat selalu menjadi sumber data utama untuk semua pengunjung.
+      try {
+        const data = await callGAS('initApp');
+        if (!data || !data.settings) throw new Error('Data database pusat tidak valid.');
+        STATE.db = data;
+        saveLocalDB();
+      } catch (err) {
+        showToast('Database pusat tidak dapat dimuat. Data cache hanya ditampilkan sementara; perubahan tidak akan tersimpan sampai server pulih. ' + err.message, 'error');
       }
 
       if (!STATE.db) {
@@ -3704,42 +3703,36 @@
 
     async function adminSaveGasUrl(e) {
       e.preventDefault();
-      const url = document.getElementById('gas-url-input').value.trim();
       const key = document.getElementById('cf-sitekey-input').value.trim();
-      STATE.gasUrl = url;
-      localStorage.setItem(GAS_URL_KEY, url);
+      STATE.gasUrl = GAS_WEB_APP_URL;
+      localStorage.removeItem(GAS_URL_KEY);
       STATE.db.settings.turnstileSiteKey = key;
       saveLocalDB();
       updateDbBadge();
-      if (url) {
-        toggleAuthLoader(true, 'Menguji Koneksi', 'Menghubungi Google Spreadsheet via Apps Script...');
-        try {
-          const data = await callGAS('initApp');
-          if (data && data.settings) {
-            STATE.db = data;
-            saveLocalDB();
-            applySettingsToUI();
-            renderWorks();
-            renderAuthorsStrip();
-            renderMusicDock();
-          }
-          toggleAuthLoader(false);
-          showToast('Berhasil terhubung ke Google Spreadsheet & Drive!', 'success');
-        } catch (err) {
-          toggleAuthLoader(false);
-          showToast('Gagal terhubung: ' + err.message, 'error');
-        }
-      } else {
-        showToast('URL dikosongkan. Kembali ke Mode Lokal.', 'info');
+      toggleAuthLoader(true, 'Menguji Koneksi', 'Menghubungi database pusat Tempat Teduh...');
+      try {
+        const data = await callGAS('initApp');
+        if (!data || !data.settings) throw new Error('Server tidak mengembalikan data database.');
+        STATE.db = data;
+        saveLocalDB();
+        applySettingsToUI();
+        renderWorks();
+        renderAuthorsStrip();
+        renderMusicDock();
+        toggleAuthLoader(false);
+        showToast('Berhasil terhubung ke database pusat Tempat Teduh!', 'success');
+      } catch (err) {
+        toggleAuthLoader(false);
+        showToast('Koneksi database gagal: ' + err.message, 'error');
       }
     }
 
     function adminDisconnectGas() {
-      STATE.gasUrl = '';
+      STATE.gasUrl = GAS_WEB_APP_URL;
       localStorage.removeItem(GAS_URL_KEY);
       updateDbBadge();
       renderAdminBody();
-      showToast('Koneksi diputuskan. Berjalan dalam Mode Lokal.', 'info');
+      showToast('Database pusat tidak dapat diputus dari browser. Mode lokal dinonaktifkan.', 'warning');
     }
 
     function adminResetDemoData() {
