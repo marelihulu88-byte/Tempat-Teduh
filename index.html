@@ -1877,8 +1877,12 @@
     /* =====================================================================
        KONSTANTA & UTILITAS DASAR
        ===================================================================== */
-    const DB_KEY = 'ruang_teduh_state_v1';
+    const DB_KEY = 'ruang_teduh_state_v1'; // hanya dibaca sekali untuk migrasi endpoint lama
+    const BACKEND_KEY = 'ruang_teduh_backend_config'; // hanya menyimpan alamat API, bukan data aplikasi
     const THEME_KEY = 'ruang_teduh_theme';
+    let remoteStateReady = false;
+    let remoteSaveTimer = null;
+    let remoteSaveQueue = Promise.resolve();
 
     const CATEGORIES = [
       { id: 'Semua', label: 'Semua Karya', badgeClass: 'bg-stone-700', pillActive: 'bg-stone-800 text-white dark:bg-amber-500 dark:text-stone-950' },
@@ -2251,47 +2255,57 @@
     let pendingRegUploads = { avatar: '', cover: '', readerAvatar: '' };
 
     function loadState() {
+      const seeded = createInitialState();
       try {
-        const raw = localStorage.getItem(DB_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && parsed.users && parsed.posts && parsed.config) {
-            // Normalisasi akun admin & flag kustomisasi untuk data versi lama
-            if (typeof parsed.config.adminCustomized !== 'boolean') {
-              parsed.config.adminCustomized = false;
-            }
-            const adm = parsed.users.find(u => u.role === 'admin');
-            if (adm && !adm.username) {
-              adm.username = 'admin';
-            }
-            return parsed;
+        // Migrasi satu kali: ambil HANYA alamat backend dari database browser lama.
+        // Akun, karya, komentar, laporan, musik, dan pengaturan tidak lagi dibaca dari localStorage.
+        const savedBackend = JSON.parse(localStorage.getItem(BACKEND_KEY) || 'null');
+        let legacyBackend = savedBackend;
+        if (!legacyBackend) {
+          const legacy = JSON.parse(localStorage.getItem(DB_KEY) || 'null');
+          legacyBackend = legacy && legacy.config && legacy.config.backend ? legacy.config.backend : null;
+        }
+        if (legacyBackend) {
+          seeded.config.backend = {
+            ...seeded.config.backend,
+            sheetsUrl: String(legacyBackend.sheetsUrl || '').trim(),
+            driveFolderUrl: String(legacyBackend.driveFolderUrl || '').trim(),
+            cloudflareAuthUrl: String(legacyBackend.cloudflareAuthUrl || '').trim(),
+          };
+          if (seeded.config.backend.sheetsUrl || seeded.config.backend.driveFolderUrl || seeded.config.backend.cloudflareAuthUrl) {
+            localStorage.setItem(BACKEND_KEY, JSON.stringify(seeded.config.backend));
           }
         }
       } catch (e) {
-        console.warn('Gagal membaca storage lokal:', e);
+        console.warn('Migrasi konfigurasi backend lama gagal:', e);
       }
-      const seeded = createInitialState();
-      localStorage.setItem(DB_KEY, JSON.stringify(seeded));
       return seeded;
     }
 
     function saveState() {
+      if (!state || !state.config) return;
+      // Simpan hanya konfigurasi koneksi API; bukan akun, karya, komentar, atau isi database.
       try {
-        localStorage.setItem(DB_KEY, JSON.stringify(state));
+        localStorage.setItem(BACKEND_KEY, JSON.stringify(state.config.backend || {}));
       } catch (e) {
-        showToast('Penyimpanan lokal hampir penuh (hindari gambar terlalu besar).', 'warning');
+        console.warn('Konfigurasi koneksi tidak dapat disimpan:', e);
       }
-      // Sinkronisasi latar belakang jika endpoint Spreadsheet sudah dikonfigurasi Admin
-      syncToRemoteSheetsIfConfigured();
+      if (!remoteStateReady) {
+        console.warn('Perubahan belum dikirim: database pusat belum berhasil dimuat.');
+        return;
+      }
+      clearTimeout(remoteSaveTimer);
+      remoteSaveTimer = setTimeout(() => {
+        remoteSaveQueue = remoteSaveQueue.then(() => syncToRemoteSheetsIfConfigured()).catch(err => {
+          console.error('Sinkronisasi database pusat gagal:', err);
+          showToast('Gagal menyimpan ke database pusat. Periksa koneksi lalu coba lagi.', 'error');
+        });
+      }, 450);
     }
 
-    // Simpan ke localStorage tanpa memicu write-back ke Sheets (digunakan saat SYNC_PULL)
+    // Tidak ada lagi cache database aplikasi di browser. Fungsi ini sengaja kosong.
     function writeLocalStateOnly() {
-      try {
-        localStorage.setItem(DB_KEY, JSON.stringify(state));
-      } catch (e) {
-        console.warn('Gagal menulis cache lokal:', e);
-      }
+      try { localStorage.removeItem(DB_KEY); } catch (_) {}
     }
 
     // Wrapper fetch dengan batas waktu aman agar loading screen tidak menggantung selamanya
@@ -2420,41 +2434,42 @@
       return Array.from(map.values());
     }
 
-    // Tarik & sinkronkan data terbaru dari Google Spreadsheet (SYNC_PULL)
+    // Tarik state UTUH dari endpoint LOAD_STATE. Database server menjadi sumber kebenaran.
     async function pullSyncFromSheets(scope = 'all') {
-      const res = await postToSheets({
-        action: 'SYNC_PULL',
-        scope,
-        timestamp: new Date().toISOString(),
-      }, 10000);
-      if (res.skipped || !res.ok || !res.data) return res;
-
-      const d = res.data;
-      if (d.config && typeof d.config === 'object') {
-        state.config = {
-          ...state.config,
-          ...d.config,
-          backend: state.config.backend,
+      const url = (state.config.backend.sheetsUrl || '').trim();
+      if (!url) return { skipped: true, ok: false, error: 'URL Google Apps Script belum dikonfigurasi.' };
+      try {
+        const separator = url.includes('?') ? '&' : '?';
+        const response = await fetchWithTimeout(`${url}${separator}action=LOAD_STATE&_=${Date.now()}`, { method: 'GET', cache: 'no-store' }, 15000);
+        const payload = await response.json();
+        if (!response.ok || payload.success === false || !payload.state) {
+          return { skipped: false, ok: false, error: payload.error || 'Database pusat tidak mengembalikan state.' };
+        }
+        const remote = payload.state;
+        const backendConfig = { ...(state.config.backend || {}), ...((remote.config && remote.config.backend) || {}) };
+        state = {
+          ...createInitialState(),
+          ...remote,
+          config: {
+            ...createInitialState().config,
+            ...(remote.config || {}),
+            backend: backendConfig,
+          },
+          users: Array.isArray(remote.users) ? remote.users : [],
+          posts: Array.isArray(remote.posts) ? remote.posts : [],
+          comments: Array.isArray(remote.comments) ? remote.comments : [],
+          reports: Array.isArray(remote.reports) ? remote.reports : [],
+          tracks: Array.isArray(remote.tracks) ? remote.tracks : [],
+          currentUserId: null,
         };
+        state.config.backend.lastSync = new Date().toISOString();
+        remoteStateReady = true;
+        // Hapus database lokal lama setelah data pusat berhasil dibaca.
+        try { localStorage.removeItem(DB_KEY); } catch (_) {}
+        return { skipped: false, ok: true, data: payload };
+      } catch (e) {
+        return { skipped: false, ok: false, error: e.name === 'AbortError' ? 'Waktu koneksi database pusat habis.' : e.message };
       }
-      if (Array.isArray(d.users) && d.users.length) {
-        state.users = mergeByKey(state.users, d.users, 'email');
-      }
-      if (Array.isArray(d.posts) && d.posts.length) {
-        state.posts = mergeByKey(state.posts, d.posts, 'id');
-      }
-      if (Array.isArray(d.comments) && d.comments.length) {
-        state.comments = mergeByKey(state.comments, d.comments, 'id');
-      }
-      if (Array.isArray(d.reports) && d.reports.length) {
-        state.reports = mergeByKey(state.reports, d.reports, 'id');
-      }
-      if (Array.isArray(d.tracks) && d.tracks.length) {
-        state.tracks = mergeByKey(state.tracks, d.tracks, 'id');
-      }
-      state.config.backend.lastSync = new Date().toISOString();
-      writeLocalStateOnly();
-      return res;
     }
 
     // Periksa koneksi & kesiapan Cloudflare Worker KV
@@ -2560,13 +2575,18 @@
     }
 
     async function syncToRemoteSheetsIfConfigured() {
-      if (!state.config.backend.sheetsUrl) return;
-      await postToSheets({
+      if (!state.config.backend.sheetsUrl) throw new Error('URL Google Apps Script belum dikonfigurasi.');
+      const payload = {
         action: 'SYNC_STATE',
-        sheet: 'Logs',
-        timestamp: new Date().toISOString(),
-        counts: { posts: state.posts.length, users: state.users.length },
-      });
+        state: {
+          ...state,
+          currentUserId: null,
+        },
+      };
+      const result = await postToSheets(payload, 15000);
+      if (result.skipped || !result.ok) throw new Error((result.data && result.data.error) || result.error || 'Server menolak penyimpanan state.');
+      state.config.backend.lastSync = new Date().toISOString();
+      return result;
     }
 
     function closeModal(id) {
@@ -2686,7 +2706,7 @@
       if (quoteEl) quoteEl.textContent = LOADING_QUOTES[Math.floor(Math.random() * LOADING_QUOTES.length)];
 
       const steps = [
-        { id: 'local', label: 'Database Lokal & Konfigurasi', state: 'pending', detail: 'Menunggu' },
+        { id: 'local', label: 'Konfigurasi koneksi (tanpa database lokal)', state: 'pending', detail: 'Menunggu' },
         { id: 'sheets', label: 'Google Spreadsheet (AdminAuth, Users & Karya)', state: 'pending', detail: 'Menunggu' },
         { id: 'cloudflare', label: 'Cloudflare Workers (USERS_KV)', state: 'pending', detail: 'Menunggu' },
         { id: 'drive', label: 'Google Drive Media & Aset Header', state: 'pending', detail: 'Menunggu' },
@@ -2704,15 +2724,15 @@
       const failures = [];
 
       try {
-        // 1. Verifikasi & muat Database Lokal (localStorage)
+        // 1. Siapkan konfigurasi koneksi saja; data aplikasi selalu dimuat dari server.
         steps[0].state = 'loading';
-        steps[0].detail = 'Memuat...';
-        setProgress(8, 'Memeriksa integritas penyimpanan lokal...');
+        steps[0].detail = 'Menyiapkan API...';
+        setProgress(8, 'Menyiapkan koneksi ke database pusat...');
         state = loadState();
-        await waitMs(220);
+        await waitMs(120);
         steps[0].state = 'done';
-        steps[0].detail = `${state.posts.length} karya • ${state.users.length} akun`;
-        setProgress(20, 'Database lokal siap. Memulai sinkronisasi cloud...');
+        steps[0].detail = state.config.backend.sheetsUrl ? 'API ditemukan' : 'URL API belum ada';
+        setProgress(20, 'Menghubungkan ke database pusat...');
 
         // 2 & 3. Sinkronisasi Google Spreadsheet & Cloudflare Worker secara paralel nyata
         const hasSheets = !!(state.config.backend.sheetsUrl || '').trim();
@@ -2785,11 +2805,15 @@
         steps[4].detail = 'Siap ✓';
         renderSyncChecklist('entrySyncChecklist', steps);
 
-        // Jika ada database cloud terkonfigurasi yang gagal sinkron, TAHAN screen load
+        if (sheetsRes.ok) {
+          remoteStateReady = true;
+        }
+
+        // Jika database pusat gagal dimuat, jangan izinkan mode lokal menimpa database cloud.
         if (failures.length > 0) {
           setProgress(90, 'Menunggu seluruh database sinkron sebelum membuka halaman...');
           if (retryMsg) {
-            retryMsg.textContent = `Gagal menyinkronkan: ${failures.join(' • ')}. Coba sinkron ulang atau lanjutkan dengan data lokal.`;
+            retryMsg.textContent = `Gagal memuat database pusat: ${failures.join(' • ')}. Coba sinkron ulang. Mode lokal tidak akan menyimpan perubahan ke database.`;
           }
           if (retryPanel) retryPanel.classList.remove('hidden');
           return;
@@ -5712,16 +5736,7 @@ export default {
     }
 
     async function resetDemoDatabase() {
-      const ok = await customConfirm('Reset Database Demo', 'Semua perubahan lokal akan dikembalikan ke data contoh awal. Lanjutkan?');
-      if (!ok) return;
-      localStorage.removeItem(DB_KEY);
-      state = createInitialState();
-      saveState();
-      applySiteBranding();
-      renderHeaderAuth();
-      renderMusicPlayer();
-      navigateView('home');
-      showToast('Database demo telah direset ke kondisi awal.', 'info');
+      showToast('Reset database demo dinonaktifkan agar data pusat tidak terhapus atau tertimpa.', 'warning');
     }
 
     /* =====================================================================
