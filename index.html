@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
   <title>Tempat Teduh — Ruang Cerita, Curhat, Puisi &amp; Novel</title>
 
   <!-- Google Fonts: Inter (UI), Playfair Display (Judul), Lora (Bacaan), Dancing Script (Kaligrafi), JetBrains Mono -->
@@ -813,6 +814,7 @@
               </button>
             </div>
           </div>
+          <div id="turnstile-form-login" class="flex justify-center my-2" data-turnstile-action="login"></div>
           <button type="submit" class="w-full py-3 rounded-2xl bg-teduh-sage hover:bg-teduh-moss text-white font-semibold text-sm transition shadow-sm min-h-[46px]">
             Masuk Sekarang
           </button>
@@ -851,6 +853,7 @@
             <label class="block text-xs font-semibold mb-1">Kata Sandi *</label>
             <input id="reader-reg-password" type="password" required minlength="6" placeholder="Minimal 6 karakter" class="w-full px-3.5 py-2.5 rounded-xl bg-teduh-cream dark:bg-teduh-dusk border border-teduh-sand dark:border-stone-600 text-sm" />
           </div>
+          <div id="turnstile-form-register-reader" class="flex justify-center my-2" data-turnstile-action="register"></div>
           <button type="submit" class="w-full py-3 rounded-2xl bg-teduh-amber hover:bg-[#b06d3c] text-white font-semibold text-sm transition min-h-[46px]">
             Buat Akun Pembaca
           </button>
@@ -939,6 +942,7 @@
             <input id="author-reg-password" type="password" required minlength="6" placeholder="Minimal 6 karakter" class="w-full px-3.5 py-2.5 rounded-xl bg-teduh-cream dark:bg-teduh-dusk border border-teduh-sand dark:border-stone-600 text-sm" />
           </div>
 
+          <div id="turnstile-form-register-author" class="flex justify-center my-2" data-turnstile-action="register"></div>
           <button type="submit" class="w-full py-3 rounded-2xl bg-teduh-sage hover:bg-teduh-moss text-white font-semibold text-sm transition min-h-[46px]">
             Daftar Sebagai Penulis
           </button>
@@ -965,6 +969,7 @@
               </button>
             </div>
           </div>
+          <div id="turnstile-form-admin-login" class="flex justify-center my-2" data-turnstile-action="login"></div>
           <button type="submit" class="w-full py-3 rounded-2xl bg-stone-900 dark:bg-teduh-amber hover:opacity-90 text-white font-semibold text-sm transition min-h-[46px]">
             Masuk Panel Admin
           </button>
@@ -2578,6 +2583,36 @@
       openModal('modal-auth');
     }
 
+    const TURNSTILE_SITE_KEY = '0x4AAAAAAG9h46NysZqois0w';
+    const TURNSTILE_WIDGETS = {};
+
+    function ensureTurnstileWidget(formId) {
+      const containerId = 'turnstile-' + formId;
+      const container = document.getElementById(containerId);
+      if (!container || TURNSTILE_WIDGETS[formId] || !window.turnstile) return;
+      TURNSTILE_WIDGETS[formId] = window.turnstile.render('#' + containerId, {
+        sitekey: TURNSTILE_SITE_KEY,
+        action: container.dataset.turnstileAction || 'login',
+        theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light',
+        language: 'id'
+      });
+    }
+
+    function getTurnstileToken(formId) {
+      if (!window.turnstile) throw new Error('Verifikasi keamanan belum siap. Muat ulang halaman dan coba lagi.');
+      ensureTurnstileWidget(formId);
+      const widgetId = TURNSTILE_WIDGETS[formId];
+      const token = widgetId === undefined ? '' : window.turnstile.getResponse(widgetId);
+      if (!token) throw new Error('Selesaikan verifikasi keamanan Cloudflare terlebih dahulu.');
+      return token;
+    }
+
+    function resetTurnstile(formId) {
+      if (window.turnstile && TURNSTILE_WIDGETS[formId] !== undefined) {
+        try { window.turnstile.reset(TURNSTILE_WIDGETS[formId]); } catch (_) {}
+      }
+    }
+
     function switchAuthTab(tab) {
       const tabs = {
         'login': { form: 'form-login', title: 'Masuk ke Tempat Teduh' },
@@ -2593,6 +2628,7 @@
           k === tab ? 'bg-teduh-sage text-white shadow-sm' : 'bg-teduh-paper dark:bg-teduh-dusk text-stone-600 dark:text-stone-300'
         }`;
       });
+      setTimeout(() => ensureTurnstileWidget(tabs[tab].form), 250);
     }
 
     function togglePassVisibility(inputId, btn) {
@@ -2606,6 +2642,8 @@
       e.preventDefault();
       const id = document.getElementById(mode === 'admin' ? 'admin-login-identifier' : 'login-identifier').value.trim();
       const pass = document.getElementById(mode === 'admin' ? 'admin-login-password' : 'login-password').value;
+      const turnstileFormId = mode === 'admin' ? 'form-admin-login' : 'form-login';
+      const turnstileToken = getTurnstileToken(turnstileFormId);
 
       toggleAuthLoader(true, mode === 'admin' ? 'Memverifikasi Admin' : 'Masuk ke Akunmu', 'Mengecek kredensial aman di database...');
       const waitAnim = new Promise(r => setTimeout(r, 950));
@@ -2613,7 +2651,7 @@
       try {
         let matched = null;
         if (STATE.gasUrl) {
-          const data = await callGAS('login', { identifier: id, password: pass, role: mode === 'admin' ? 'admin' : '' });
+          const data = await callGAS('login', { identifier: id, password: pass, role: mode === 'admin' ? 'admin' : '', turnstileToken });
           matched = data.user;
           if (!STATE.db.users.find(u => u.id === matched.id)) STATE.db.users.push(matched);
         } else {
@@ -2652,11 +2690,14 @@
         await waitAnim;
         toggleAuthLoader(false);
         showToast(err.message, 'error');
+      } finally {
+        resetTurnstile(turnstileFormId);
       }
     }
 
     async function handleRegisterReader(e) {
       e.preventDefault();
+      const turnstileToken = getTurnstileToken('form-register-reader');
       const fullName = document.getElementById('reader-reg-name').value.trim();
       const username = document.getElementById('reader-reg-username').value.trim().replace(/\s+/g, '');
       const email = document.getElementById('reader-reg-email').value.trim().toLowerCase();
@@ -2689,7 +2730,7 @@
         };
 
         if (STATE.gasUrl) {
-          const res = await callGAS('register', { user: { ...newUser, plainPassword: password } });
+          const res = await callGAS('register', { user: { ...newUser, plainPassword: password }, turnstileToken });
           Object.assign(newUser, res.user);
         }
         STATE.db.users.push(newUser);
@@ -2704,11 +2745,14 @@
       } catch (err) {
         toggleAuthLoader(false);
         showToast(err.message, 'error');
+      } finally {
+        resetTurnstile('form-register-reader');
       }
     }
 
     async function handleRegisterAuthor(e) {
       e.preventDefault();
+      const turnstileToken = getTurnstileToken('form-register-author');
       const avatarFile = document.getElementById('author-reg-avatar').files?.[0];
       if (!avatarFile) {
         showToast('Foto profil WAJIB diunggah untuk mendaftar sebagai Penulis!', 'error');
@@ -2759,7 +2803,7 @@
         };
 
         if (STATE.gasUrl) {
-          const res = await callGAS('register', { user: { ...newUser, plainPassword: password } });
+          const res = await callGAS('register', { user: { ...newUser, plainPassword: password }, turnstileToken });
           Object.assign(newUser, res.user);
         }
         STATE.db.users.push(newUser);
@@ -2776,6 +2820,8 @@
       } catch (err) {
         toggleAuthLoader(false);
         showToast(err.message, 'error');
+      } finally {
+        resetTurnstile('form-register-author');
       }
     }
 
