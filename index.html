@@ -2643,12 +2643,13 @@
       const id = document.getElementById(mode === 'admin' ? 'admin-login-identifier' : 'login-identifier').value.trim();
       const pass = document.getElementById(mode === 'admin' ? 'admin-login-password' : 'login-password').value;
       const turnstileFormId = mode === 'admin' ? 'form-admin-login' : 'form-login';
-      const turnstileToken = getTurnstileToken(turnstileFormId);
+      let turnstileToken = '';
 
       toggleAuthLoader(true, mode === 'admin' ? 'Memverifikasi Admin' : 'Masuk ke Akunmu', 'Mengecek kredensial aman di database...');
       const waitAnim = new Promise(r => setTimeout(r, 950));
 
       try {
+        turnstileToken = getTurnstileToken(turnstileFormId);
         let matched = null;
         if (STATE.gasUrl) {
           const data = await callGAS('login', { identifier: id, password: pass, role: mode === 'admin' ? 'admin' : '', turnstileToken });
@@ -2697,7 +2698,7 @@
 
     async function handleRegisterReader(e) {
       e.preventDefault();
-      const turnstileToken = getTurnstileToken('form-register-reader');
+      let turnstileToken = '';
       const fullName = document.getElementById('reader-reg-name').value.trim();
       const username = document.getElementById('reader-reg-username').value.trim().replace(/\s+/g, '');
       const email = document.getElementById('reader-reg-email').value.trim().toLowerCase();
@@ -2711,6 +2712,7 @@
 
       toggleAuthLoader(true, 'Mendaftarkan Akun Pembaca', 'Menyiapkan ruang favorit & koleksimu...');
       try {
+        turnstileToken = getTurnstileToken('form-register-reader');
         let avatarUrl = `https://placehold.co/150x150/588157/ffffff?text=${encodeURIComponent(fullName.slice(0,2).toUpperCase())}`;
         if (file) {
           const base64 = await readImageFile(file, 450, 0.8);
@@ -2752,7 +2754,7 @@
 
     async function handleRegisterAuthor(e) {
       e.preventDefault();
-      const turnstileToken = getTurnstileToken('form-register-author');
+      let turnstileToken = '';
       const avatarFile = document.getElementById('author-reg-avatar').files?.[0];
       if (!avatarFile) {
         showToast('Foto profil WAJIB diunggah untuk mendaftar sebagai Penulis!', 'error');
@@ -2778,6 +2780,7 @@
 
       toggleAuthLoader(true, 'Menyambut Penulis Baru', 'Mengunggah foto profil ke Drive & menyimpan data...');
       try {
+        turnstileToken = getTurnstileToken('form-register-author');
         const avatarBase64 = await readImageFile(avatarFile, 500, 0.84);
         let avatarUrl = avatarBase64;
         let coverUrl = '';
