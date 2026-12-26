@@ -1688,6 +1688,19 @@
         try { STATE.sessionUser = JSON.parse(savedSession); } catch (_) {}
       }
 
+      // Tampilkan branding dari cache seketika agar logo tidak menunggu database.
+      // Data pusat tetap dimuat setelahnya dan akan menggantikan cache dengan versi terbaru.
+      try {
+        const cached = localStorage.getItem(STORAGE_KEY);
+        if (cached) {
+          const cachedDb = JSON.parse(cached);
+          if (cachedDb && cachedDb.settings) {
+            STATE.db = cachedDb;
+            applySettingsToUI();
+          }
+        }
+      } catch (_) {}
+
       // Database pusat selalu menjadi sumber data utama untuk semua pengunjung.
       try {
         const data = await callGAS('initApp');
