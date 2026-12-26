@@ -193,6 +193,44 @@
       -webkit-backdrop-filter: blur(14px);
     }
 
+    /* Background responsif TEMPAT TEDUH: landscape untuk desktop, portrait untuk perangkat sentuh */
+    #works-section {
+      position: relative;
+      isolation: isolate;
+      background: transparent;
+    }
+    #works-section::before {
+      content: "";
+      position: fixed;
+      inset: 4rem 0 0;
+      z-index: -1;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(250, 247, 242, 0.78), rgba(250, 247, 242, 0.84)),
+        url("/background-landscape.jpg.jpeg");
+      background-size: cover;
+      background-position: center top;
+      background-repeat: no-repeat;
+    }
+    html.dark #works-section::before {
+      background-image:
+        linear-gradient(rgba(14, 19, 24, 0.76), rgba(14, 19, 24, 0.84)),
+        url("/background-landscape.jpg.jpeg");
+    }
+    @media (max-width: 767px) {
+      #works-section::before {
+        background-image:
+          linear-gradient(rgba(250, 247, 242, 0.76), rgba(250, 247, 242, 0.84)),
+          url("/background-portrait.jpg.jpeg");
+        background-position: center top;
+      }
+      html.dark #works-section::before {
+        background-image:
+          linear-gradient(rgba(14, 19, 24, 0.76), rgba(14, 19, 24, 0.84)),
+          url("/background-portrait.jpg.jpeg");
+      }
+    }
+
     /* Line clamp fallback */
     .clamp-3 {
       display: -webkit-box;
@@ -454,7 +492,7 @@
   <!-- ================================================================
        7. KONTEN UTAMA: FILTER, PENCARIAN, & DAFTAR KARYA (JUDUL + SEPENGGAL)
        ================================================================ -->
-  <main id="works-section" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12">
+  <main id="works-section" class="site-atmosphere flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12">
     <!-- Bar Filter & Pencarian -->
     <div class="bg-white/90 dark:bg-teduh-twilight/90 rounded-3xl p-4 sm:p-5 shadow-soft border border-teduh-sand/70 dark:border-stone-800 mb-8 space-y-4">
       <div class="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
