@@ -186,6 +186,12 @@
     }
     .rendered-prose p { margin-bottom: 0.85em; }
     .rendered-prose { line-height: 1.85; word-break: break-word; }
+    .book-stage { perspective: 1500px; }
+    .book-page-surface { min-height: 320px; padding: clamp(1.1rem,4vw,2.6rem); border:1px solid rgba(194,125,72,.22); border-radius:18px; background:linear-gradient(110deg,rgba(255,255,255,.96),#FAF7F2 52%,#F3EDE2); box-shadow:0 18px 45px rgba(68,48,29,.10),inset 0 0 35px rgba(194,125,72,.045); transform-origin:left center; animation:bookPageIn .32s ease both; }
+    .dark .book-page-surface { background:linear-gradient(110deg,#202a30,#1b252b 50%,#202a30); border-color:rgba(224,164,108,.2); }
+    .book-page-surface figure img { max-height:56vh; }
+    @keyframes bookPageIn { from { opacity:.5; transform:rotateY(-6deg) translateX(10px); } to { opacity:1; transform:rotateY(0) translateX(0); } }
+    @media(max-width:640px) { .book-page-surface { min-height:52vh; border-radius:14px; } }
 
     /* Efek Glassmorphism */
     .glass-nav {
@@ -371,6 +377,7 @@
         <button onclick="setCategory('Puisi');scrollToWorks();" class="px-3 py-2 rounded-xl hover:bg-teduh-paper dark:hover:bg-teduh-dusk transition">Puisi &amp; Sajak</button>
         <button onclick="setCategory('Curhat');scrollToWorks();" class="px-3 py-2 rounded-xl hover:bg-teduh-paper dark:hover:bg-teduh-dusk transition">Curhat</button>
         <button onclick="setCategory('Cerita');scrollToWorks();" class="px-3 py-2 rounded-xl hover:bg-teduh-paper dark:hover:bg-teduh-dusk transition">Cerita</button>
+        <button onclick="setCategory('Kata-Kata');scrollToWorks();" class="px-3 py-2 rounded-xl hover:bg-teduh-paper dark:hover:bg-teduh-dusk transition">Kata-Kata</button>
       </nav>
 
       <!-- Right Actions -->
@@ -639,7 +646,12 @@
         </div>
 
         <!-- Isi Tulisan Penuh -->
-        <article id="reader-content" class="rendered-prose font-reading max-w-3xl mx-auto text-[17px] text-stone-800 dark:text-stone-200 py-2"></article>
+        <div id="reader-book-stage" class="book-stage max-w-3xl mx-auto w-full"><article id="reader-content" class="rendered-prose font-reading text-[17px] text-stone-800 dark:text-stone-200 py-2"></article></div>
+        <div id="reader-page-nav" class="max-w-3xl mx-auto flex items-center justify-between gap-3 py-3">
+          <button type="button" onclick="turnReaderPage(-1)" class="px-4 py-2.5 rounded-xl bg-teduh-paper dark:bg-teduh-dusk text-xs font-semibold disabled:opacity-35"><i class="fa-solid fa-chevron-left mr-1"></i>Sebelumnya</button>
+          <span id="reader-page-indicator" class="text-xs text-stone-500 tabular-nums">Lembar 1 / 1</span>
+          <button type="button" onclick="turnReaderPage(1)" class="px-4 py-2.5 rounded-xl bg-teduh-sage text-white text-xs font-semibold disabled:opacity-35">Berikutnya<i class="fa-solid fa-chevron-right ml-1"></i></button>
+        </div>
 
         <!-- Tombol Navigasi Bab Novel Bawah -->
         <div id="reader-chapter-nav" class="hidden max-w-3xl mx-auto flex items-center justify-between gap-3 pt-2"></div>
@@ -1010,6 +1022,7 @@
               <option value="Puisi">Puisi</option>
               <option value="Sajak">Sajak</option>
               <option value="Pantun">Pantun</option>
+              <option value="Kata-Kata">Kata-Kata / Quote</option>
               <option value="Novel">Novel (Per Bab)</option>
             </select>
           </div>
@@ -1072,6 +1085,8 @@
             <span class="w-px h-5 bg-stone-300 dark:bg-stone-600 mx-1"></span>
             <!-- Daftar & Kutipan -->
             <button type="button" onclick="execFormat('formatBlock', 'blockquote')" title="Kutipan" class="w-8 h-8 rounded-lg hover:bg-white dark:hover:bg-teduh-twilight text-xs transition"><i class="fa-solid fa-quote-left"></i></button>
+            <button type="button" onclick="document.getElementById('editor-illustration-file').click()" title="Sisipkan ilustrasi pada posisi kursor" class="px-2.5 h-8 rounded-lg bg-teduh-amber/15 text-amber-800 dark:text-amber-300 hover:bg-teduh-amber hover:text-white text-[11px] font-semibold transition"><i class="fa-regular fa-image mr-1"></i>Ilustrasi</button>
+            <input id="editor-illustration-file" type="file" accept="image/*" class="hidden" onchange="insertEditorIllustration(this)" />
             <button type="button" onclick="execFormat('insertUnorderedList')" title="Daftar Poin" class="w-8 h-8 rounded-lg hover:bg-white dark:hover:bg-teduh-twilight text-xs transition"><i class="fa-solid fa-list-ul"></i></button>
             <button type="button" onclick="execFormat('removeFormat')" title="Hapus Format" class="px-2 h-8 rounded-lg hover:bg-rose-100 hover:text-rose-600 text-[11px] transition">Reset</button>
           </div>
@@ -1237,6 +1252,8 @@
       selectedCategory: 'Semua',
       activePostId: null,
       activeChapterIdx: 0,
+      readerPages: [],
+      readerPageIdx: 0,
       readerFontSize: 17,
       readerFontFamily: 'reading', // reading | sans
       selectedRating: 5,
@@ -1262,7 +1279,7 @@
     function sanitizeHtml(dirty) {
       try {
         const doc = new DOMParser().parseFromString(String(dirty || ''), 'text/html');
-        const allowedTags = new Set(['P','BR','B','STRONG','I','EM','U','S','SPAN','DIV','BLOCKQUOTE','UL','OL','LI','H1','H2','H3','H4','FONT','HR']);
+        const allowedTags = new Set(['P','BR','B','STRONG','I','EM','U','S','SPAN','DIV','BLOCKQUOTE','UL','OL','LI','H1','H2','H3','H4','FONT','HR','FIGURE','FIGCAPTION','IMG']);
         const walk = (node) => {
           Array.from(node.childNodes).forEach(child => {
             if (child.nodeType === 1) {
@@ -1274,9 +1291,12 @@
                 // Bersihkan atribut berbahaya
                 Array.from(child.attributes).forEach(attr => {
                   const name = attr.name.toLowerCase();
-                  if (name.startsWith('on') || (name === 'href') || (name === 'src')) {
-                    child.removeAttribute(attr.name);
+                  if (name.startsWith('on') || name === 'href') child.removeAttribute(attr.name);
+                  if (name === 'src') {
+                    const src = String(attr.value || '').trim();
+                    if (!/^(https:\/\/|data:image\/(png|jpe?g|webp|gif);base64,)/i.test(src)) child.removeAttribute(attr.name);
                   }
+                  if (child.tagName === 'IMG' && !['src','alt','style','class'].includes(name)) child.removeAttribute(attr.name);
                   if (name === 'style') {
                     const safeStyle = attr.value
                       .split(';')
@@ -2030,6 +2050,7 @@
         Sajak: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300',
         Pantun: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300',
         Novel: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
+        'Kata-Kata': 'bg-fuchsia-100 text-fuchsia-700 dark:bg-fuchsia-900/30 dark:text-fuchsia-300',
       };
 
       grid.innerHTML = list.map(post => {
@@ -2241,6 +2262,8 @@
         contentEl.innerHTML = sanitizeHtml(post.contentHtml);
       }
 
+      buildReaderPages();
+
       // Like & Save Buttons
       const liked = u && (STATE.db.interactions || []).some(i => i.userId === u.id && i.postId === post.id && i.type === 'like');
       const saved = u && (STATE.db.interactions || []).some(i => i.userId === u.id && i.postId === post.id && i.type === 'save');
@@ -2285,6 +2308,45 @@
       }
 
       renderCommentsList();
+    }
+
+    function buildReaderPages() {
+      const contentEl = document.getElementById('reader-content');
+      const holder = document.createElement('div');
+      holder.innerHTML = contentEl.innerHTML;
+      const blocks = Array.from(holder.childNodes).filter(n => n.nodeType === 1 || (n.nodeType === 3 && n.textContent.trim()));
+      const pages = [];
+      let current = [];
+      blocks.forEach(node => {
+        current.push(node.outerHTML || esc(node.textContent));
+        if (current.length >= 3) { pages.push(current.join('')); current = []; }
+      });
+      if (current.length) pages.push(current.join(''));
+      STATE.readerPages = pages.length ? pages : [contentEl.innerHTML];
+      STATE.readerPageIdx = 0;
+      renderReaderPage();
+    }
+
+    function renderReaderPage() {
+      const el = document.getElementById('reader-content');
+      const pages = STATE.readerPages || [];
+      const total = Math.max(1, pages.length);
+      STATE.readerPageIdx = Math.max(0, Math.min(STATE.readerPageIdx, total - 1));
+      el.classList.add('book-page-surface');
+      el.innerHTML = pages[STATE.readerPageIdx] || '';
+      const indicator = document.getElementById('reader-page-indicator');
+      if (indicator) indicator.textContent = 'Lembar ' + (STATE.readerPageIdx + 1) + ' / ' + total;
+      const buttons = document.querySelectorAll('#reader-page-nav button');
+      if (buttons[0]) buttons[0].disabled = STATE.readerPageIdx <= 0;
+      if (buttons[1]) buttons[1].disabled = STATE.readerPageIdx >= total - 1;
+    }
+
+    function turnReaderPage(delta) {
+      const next = STATE.readerPageIdx + delta;
+      if (next < 0 || next >= (STATE.readerPages || []).length) return;
+      STATE.readerPageIdx = next;
+      renderReaderPage();
+      document.getElementById('reader-scroll-body').scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function selectNovelChapter(idx) {
@@ -2953,6 +3015,32 @@
       try {
         document.execCommand(cmd, false, value);
       } catch (_) {}
+    }
+
+    async function insertEditorIllustration(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) { showToast('Pilih berkas gambar yang valid.', 'error'); input.value = ''; return; }
+      const editor = document.getElementById('editor-content');
+      editor.focus();
+      const caption = prompt('Keterangan ilustrasi (opsional):', '') || '';
+      try {
+        toggleAuthLoader(true, 'Mengunggah Ilustrasi', 'Menyimpan gambar ke penyimpanan Tempat Teduh...');
+        const base64 = await readImageFile(file, 1400, 0.82);
+        let imageUrl = base64;
+        if (STATE.gasUrl) {
+          const uploaded = await callGAS('uploadImage', { base64: base64, filename: 'illustration_' + Date.now() + '.jpg' });
+          imageUrl = uploaded.url;
+        }
+        const figure = '<figure class="my-6 rounded-2xl overflow-hidden bg-teduh-paper dark:bg-teduh-dusk border border-teduh-sand dark:border-stone-700"><img src="' + esc(imageUrl) + '" alt="' + esc(caption || 'Ilustrasi cerita') + '" style="width:100%;height:auto;display:block;object-fit:contain" /><figcaption class="text-center text-xs italic text-stone-500 dark:text-stone-400 px-3 py-2">' + esc(caption) + '</figcaption></figure><p><br></p>';
+        document.execCommand('insertHTML', false, figure);
+        showToast('Ilustrasi berhasil disisipkan pada posisi kursor.', 'success');
+      } catch (err) {
+        showToast('Ilustrasi gagal diunggah: ' + err.message, 'error');
+      } finally {
+        toggleAuthLoader(false);
+        input.value = '';
+      }
     }
 
     function adjustEditorFontSize(delta) {
@@ -3847,6 +3935,16 @@
     /* ================================================================
        M. INISIALISASI SAAT HALAMAN DIMUAT
        ================================================================ */
+    let readerTouchStartX = 0;
+    document.getElementById('reader-scroll-body')?.addEventListener('touchstart', e => {
+      readerTouchStartX = e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].screenX : 0;
+    }, { passive: true });
+    document.getElementById('reader-scroll-body')?.addEventListener('touchend', e => {
+      const endX = e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].screenX : 0;
+      const delta = endX - readerTouchStartX;
+      if (Math.abs(delta) > 55) turnReaderPage(delta < 0 ? 1 : -1);
+    }, { passive: true });
+
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         ['modal-confirm','modal-complaint','modal-auth','modal-editor','modal-author','modal-reader','modal-dashboard','modal-admin']
