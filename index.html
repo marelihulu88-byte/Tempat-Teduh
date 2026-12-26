@@ -256,15 +256,12 @@
   <div id="loader-initial" class="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-teduh-cream dark:bg-teduh-night transition-opacity duration-500 px-6">
     <div class="relative flex flex-col items-center text-center max-w-sm">
       <div class="absolute -inset-12 rounded-full bg-teduh-amber/20 blur-3xl animate-glow-pulse pointer-events-none"></div>
-      <!-- Ilustrasi SVG Lentera & Daun Teduh -->
-      <div class="relative w-24 h-24 mb-6 animate-float-slow">
-        <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-lg">
-          <circle cx="50" cy="50" r="44" fill="#3A5A40" fill-opacity="0.12" stroke="#3A5A40" stroke-width="1.5" stroke-dasharray="6 4"/>
-          <path d="M50 18 C32 30 28 52 50 76 C72 52 68 30 50 18 Z" fill="#3A5A40"/>
-          <path d="M50 24 L50 74" stroke="#FAF7F2" stroke-width="2" stroke-linecap="round"/>
-          <path d="M50 40 C42 42 38 47 37 52" stroke="#FAF7F2" stroke-width="1.5" fill="none" stroke-linecap="round"/>
-          <path d="M50 46 C58 48 62 53 63 58" stroke="#FAF7F2" stroke-width="1.5" fill="none" stroke-linecap="round"/>
-          <circle cx="50" cy="14" r="4" fill="#C27D48"/>
+      <!-- Logo loading selalu mengikuti logo yang tampil di samping nama website -->
+      <div id="loader-logo-wrapper" class="relative w-24 h-24 mb-6 animate-float-slow rounded-2xl overflow-hidden flex items-center justify-center drop-shadow-lg">
+        <img id="loader-logo-img" src="" alt="Logo Tempat Teduh" class="hidden w-full h-full object-contain" />
+        <svg id="loader-logo-svg" viewBox="0 0 64 64" class="w-16 h-16">
+          <path d="M32 10 C18 20 15 36 32 54 C49 36 46 20 32 10 Z" fill="#3A5A40"/>
+          <path d="M32 16 L32 50" stroke="#FAF7F2" stroke-width="2.5" stroke-linecap="round"/>
         </svg>
       </div>
       <h1 class="font-display text-3xl font-bold tracking-tight text-teduh-sage dark:text-teduh-amberLight mb-2">Tempat Teduh</h1>
@@ -1773,16 +1770,24 @@
       document.getElementById('footer-brand-name').textContent = name;
       document.getElementById('hero-tagline').textContent = s.tagline || '';
 
-      // Logo
+      // Logo header dan layar loading memakai sumber logo yang sama
       const logoImg = document.getElementById('nav-logo-img');
       const logoSvg = document.getElementById('nav-logo-svg');
+      const loaderLogoImg = document.getElementById('loader-logo-img');
+      const loaderLogoSvg = document.getElementById('loader-logo-svg');
       if (s.logoUrl) {
         logoImg.src = s.logoUrl;
         logoImg.classList.remove('hidden');
         logoSvg.classList.add('hidden');
+        loaderLogoImg.src = s.logoUrl;
+        loaderLogoImg.classList.remove('hidden');
+        loaderLogoSvg.classList.add('hidden');
       } else {
         logoImg.classList.add('hidden');
         logoSvg.classList.remove('hidden');
+        loaderLogoImg.removeAttribute('src');
+        loaderLogoImg.classList.add('hidden');
+        loaderLogoSvg.classList.remove('hidden');
       }
 
       // Header Hero Photo
