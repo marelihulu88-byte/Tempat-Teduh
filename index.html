@@ -365,11 +365,12 @@
       </button>
 
       <!-- Quick Nav Links Desktop -->
-      <nav class="hidden lg:flex items-center gap-1 text-sm font-medium text-stone-600 dark:text-stone-300">
+      <nav class="hidden md:flex items-center gap-1 text-sm font-medium text-stone-600 dark:text-stone-300">
         <button onclick="setCategory('Semua');scrollToWorks();" class="px-3 py-2 rounded-xl hover:bg-teduh-paper dark:hover:bg-teduh-dusk transition">Jelajah</button>
         <button onclick="setCategory('Novel');scrollToWorks();" class="px-3 py-2 rounded-xl hover:bg-teduh-paper dark:hover:bg-teduh-dusk transition">Novel</button>
         <button onclick="setCategory('Puisi');scrollToWorks();" class="px-3 py-2 rounded-xl hover:bg-teduh-paper dark:hover:bg-teduh-dusk transition">Puisi &amp; Sajak</button>
         <button onclick="setCategory('Curhat');scrollToWorks();" class="px-3 py-2 rounded-xl hover:bg-teduh-paper dark:hover:bg-teduh-dusk transition">Curhat</button>
+        <button onclick="setCategory('Cerita');scrollToWorks();" class="px-3 py-2 rounded-xl hover:bg-teduh-paper dark:hover:bg-teduh-dusk transition">Cerita</button>
       </nav>
 
       <!-- Right Actions -->
@@ -608,8 +609,8 @@
       <!-- Reader Scrollable Body -->
       <div class="overflow-y-auto flex-1 px-5 sm:px-10 py-6 sm:py-8 space-y-6" id="reader-scroll-body">
         <!-- Sampul Karya Opsional -->
-        <div id="reader-cover-wrap" class="hidden rounded-2xl overflow-hidden max-h-72 shadow-md">
-          <img id="reader-cover-img" src="" alt="Sampul Karya" class="w-full h-full object-cover" onerror="this.parentElement.classList.add('hidden')" />
+        <div id="reader-cover-wrap" class="hidden mx-auto w-full max-w-md rounded-2xl overflow-hidden shadow-md bg-teduh-paper dark:bg-teduh-dusk">
+          <img id="reader-cover-img" src="" alt="Sampul Karya" class="block w-full h-auto max-h-[75vh] object-contain object-center" onerror="this.parentElement.classList.add('hidden')" />
         </div>
 
         <!-- Judul & Penulis -->
@@ -2048,6 +2049,10 @@
                 <span class="text-[11px] text-stone-400">${formatDate(post.createdAt)}</span>
               </div>
 
+              ${post.coverUrl ? `
+              <button type="button" onclick="openPostReader('${esc(post.id)}')" class="block w-full mb-4 rounded-2xl overflow-hidden bg-teduh-paper dark:bg-teduh-dusk" aria-label="Buka sampul ${esc(post.title)}">
+                <img src="${esc(post.coverUrl)}" alt="Sampul ${esc(post.title)}" loading="lazy" class="block w-full max-h-72 object-contain object-center" onerror="this.parentElement.classList.add('hidden')" />
+              </button>` : ''}
               <!-- Judul & Sepenggal Saja -->
               <button onclick="openPostReader('${esc(post.id)}')" class="text-left w-full group/title">
                 <h3 class="font-display text-xl font-bold leading-snug mb-2.5 group-hover/title:text-teduh-amber transition">
