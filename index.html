@@ -509,7 +509,7 @@
             <span class="inline-flex items-center gap-1.5"><i class="fa-brands fa-android text-amber-300"></i> Android</span>
           </div>
           <div class="mt-7 flex flex-wrap items-center gap-3">
-            <a href="https://github.com/marelihulu88-byte/Tempat-Teduh/releases/download/v1.0.0/Tempat.Teduh.apk" download class="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-teduh-amber px-6 py-3 text-sm font-bold text-white shadow-lg shadow-black/20 transition hover:-translate-y-0.5 hover:bg-[#b06d3c] focus:outline-none focus:ring-2 focus:ring-amber-200 focus:ring-offset-2 focus:ring-offset-[#24382e]">
+            <a href="https://github.com/marelihulu88-byte/Tempat-Teduh/releases/download/v1.0.0/Tempat.Teduh.apk" download onclick="trackApkDownload()" class="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-teduh-amber px-6 py-3 text-sm font-bold text-white shadow-lg shadow-black/20 transition hover:-translate-y-0.5 hover:bg-[#b06d3c] focus:outline-none focus:ring-2 focus:ring-amber-200 focus:ring-offset-2 focus:ring-offset-[#24382e]">
               <i class="fa-solid fa-download"></i> Unduh Aplikasi Android
             </a>
           </div>
@@ -1727,6 +1727,17 @@
       const json = await res.json();
       if (!json.ok) throw new Error(json.error || 'Terjadi kesalahan pada server Spreadsheet.');
       return json.data;
+    }
+
+    // Kirim pencatatan tanpa menahan proses unduh APK.
+    function trackApkDownload() {
+      if (!STATE.gasUrl || !navigator.sendBeacon) return;
+      try {
+        let visitorId = localStorage.getItem('tempat_teduh_apk_visitor');
+        if (!visitorId) { visitorId = (crypto.randomUUID ? crypto.randomUUID() : 'v_' + Date.now() + '_' + Math.random().toString(36).slice(2)); localStorage.setItem('tempat_teduh_apk_visitor', visitorId); }
+        const payload = JSON.stringify({ action: 'trackApkDownload', visitorId: visitorId, userAgent: navigator.userAgent });
+        navigator.sendBeacon(STATE.gasUrl, new Blob([payload], { type: 'text/plain;charset=utf-8' }));
+      } catch (err) { console.warn('Statistik unduhan tidak terkirim:', err); }
     }
 
     function updateDbBadge() {
@@ -3476,6 +3487,7 @@
     function renderAdminTabs() {
       const tabs = [
         { id: 'overview', label: 'Ringkasan', icon: 'fa-chart-pie' },
+        { id: 'apkstats', label: 'Statistik Aplikasi', icon: 'fa-mobile-screen-button' },
         { id: 'posts', label: 'Kelola Karya', icon: 'fa-book' },
         { id: 'users', label: 'Penulis & Pembaca', icon: 'fa-users' },
         { id: 'comments', label: 'Komentar', icon: 'fa-comments' },
@@ -3494,6 +3506,12 @@
           <span>${t.label}</span>
         </button>
       `).join('');
+    }
+
+    async function loadApkStats() {
+      const el = document.getElementById('apk-stats-content'); if (!el) return;
+      if (!STATE.gasUrl) { el.textContent = 'Hubungkan Google Spreadsheet terlebih dahulu.'; return; }
+      try { const x = await callGAS('getApkStats'); el.innerHTML = '<div class="grid grid-cols-2 gap-3"><div class="p-4 rounded-xl bg-teduh-cream"><div class="text-xs">Total klik unduh</div><strong class="text-3xl">' + Number(x.total || 0).toLocaleString('id-ID') + '</strong></div><div class="p-4 rounded-xl bg-teduh-cream"><div class="text-xs">Pengunjung unik (perkiraan)</div><strong class="text-3xl">' + Number(x.unique || 0).toLocaleString('id-ID') + '</strong></div></div><h4 class="font-semibold mt-5 mb-2">Aktivitas 7 hari terakhir</h4>' + (x.daily || []).map(d => '<div class="flex justify-between py-1 text-xs"><span>' + esc(d.date) + '</span><b>' + Number(d.count || 0) + ' klik</b></div>').join('') + '<p class="text-xs text-stone-400 mt-4">Menghitung klik tombol, bukan bukti APK selesai diunduh atau dipasang.</p>'; } catch(e) { el.textContent = 'Gagal memuat: ' + (e.message || e); }
     }
 
     function renderAdminBody() {
@@ -3524,6 +3542,9 @@
             <button onclick="openAdminModal('maintenance')" class="px-4 py-2 rounded-xl bg-stone-900 dark:bg-teduh-amber text-white text-xs font-semibold">Atur Maintenance</button>
           </div>
         `;
+      } else if (tab === 'apkstats') {
+        body.innerHTML = '<h3 class="font-display text-2xl font-bold mb-2">Statistik Aplikasi Android</h3><p class="text-xs text-stone-500 mb-4">Klik tombol unduh yang tercatat pada Google Spreadsheet.</p><button onclick="loadApkStats()" class="px-4 py-2 rounded-xl bg-stone-900 text-white text-xs mb-4">Muat Ulang</button><div id="apk-stats-content">Memuat statistik...</div>';
+        loadApkStats();
       } else if (tab === 'posts') {
         body.innerHTML = `
           <h3 class="font-display text-xl font-bold mb-4">Kelola Semua Karya (${STATE.db.posts.length})</h3>
